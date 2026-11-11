@@ -1,5 +1,5 @@
 
-package Comunicacion;
+package Mensajeria;
 
 /**
  * Tipos de mensaje del protocolo P2P de La Lotería.
@@ -9,7 +9,7 @@ package Comunicacion;
  * @author Dylan
  */
 public enum TipoMensaje {
-    
+
     /** Un nodo (el gritón) anuncia la carta que salió. Args: idCarta. */
     CARTA_GRITADA(1, false),
     LISTO(1, false),
@@ -47,5 +47,5 @@ public enum TipoMensaje {
     public boolean esDeDirectorio() {
         return deDirectorio;
     }
-    
+
 }

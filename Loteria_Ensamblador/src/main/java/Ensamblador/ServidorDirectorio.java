@@ -1,5 +1,8 @@
 package Ensamblador;
 
+import Mensajeria.ServicioDirectorio;
+import Directorio.DireccionPar;
+
 import Comunicacion.*;
 import java.util.Scanner;
 
@@ -7,8 +10,8 @@ import java.util.Scanner;
 public class ServidorDirectorio {
     public static void main(String[] args) {
         int puerto = args.length > 0 ? Integer.parseInt(args[0]) : 5000;
-        try (EnsambladorRed red = new EnsambladorRed(new DireccionPeer(0, "127.0.0.1", puerto))) {
-            red.getMensajeria().registrarReceptor(new ServicioDirectorio(
+        try (EnsambladorRed red = new EnsambladorRed(new DireccionPar(0, "127.0.0.1", puerto))) {
+            red.getMensajeria().attach(new ServicioDirectorio(
                     red.getDirectorio(), red.getMensajeria()));
             red.iniciar();
             System.out.println("Directorio central escuchando en " + puerto + ". Enter para cerrar.");

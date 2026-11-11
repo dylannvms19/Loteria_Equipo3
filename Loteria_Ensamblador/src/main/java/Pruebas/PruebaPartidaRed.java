@@ -1,5 +1,7 @@
 package Pruebas;
 
+import Directorio.DireccionPar;
+
 import Comunicacion.*;
 import Dominio.*;
 import Dominio.Partida.MetodoVictoria;
@@ -35,14 +37,14 @@ public class PruebaPartidaRed {
         private final List<Jugador> jugadores = new ArrayList<Jugador>();
         private final Observador vista = new Observador();
         Sesion(int id, int puerto, int otroPuerto) {
-            red = new EnsambladorRed(new DireccionPeer(id, "127.0.0.1", puerto));
-            red.getDirectorio().agregar(new DireccionPeer(3-id, "127.0.0.1", otroPuerto));
+            red = new EnsambladorRed(new DireccionPar(id, "127.0.0.1", puerto));
+            red.getDirectorio().agregar(new DireccionPar(3-id, "127.0.0.1", otroPuerto));
             jugadores.add(new Jugador(1, "Jugador 1", 0));
             jugadores.add(new Jugador(2, "Jugador 2", 0));
             modelo = new ModeloPartida(new FachadaDominioMock(jugadores), new ComunicacionPartida());
             control = new ControlPartida(modelo);
             enlace = new EnlacePartida(modelo, red.getMensajeria());
-            red.getMensajeria().registrarReceptor(enlace);
+            red.getMensajeria().attach(enlace);
             modelo.attach(vista);
             red.iniciar();
             modelo.notificar();

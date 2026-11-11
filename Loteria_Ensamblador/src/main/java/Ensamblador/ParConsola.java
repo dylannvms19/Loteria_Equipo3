@@ -1,5 +1,11 @@
 package Ensamblador;
 
+import Mensajeria.Mensajeria;
+import Mensajeria.IReceptorMensaje;
+import Mensajeria.Mensaje;
+import Mensajeria.TipoMensaje;
+import Directorio.DireccionPar;
+
 import Comunicacion.*;
 import java.io.IOException;
 import java.util.Scanner;
@@ -15,24 +21,24 @@ public class ParConsola {
         for (String arg : args) {
             if (arg.startsWith("--host=")) { host = arg.substring(7); }
         }
-        DireccionPeer propia = new DireccionPeer(Integer.parseInt(args[0]), host, Integer.parseInt(args[1]));
+        DireccionPar propia = new DireccionPar(Integer.parseInt(args[0]), host, Integer.parseInt(args[1]));
         try (EnsambladorRed red = new EnsambladorRed(propia)) {
             final Mensajeria mensajeria = red.getMensajeria();
             for (int i = 2; i < args.length; i++) {
                 if (args[i].startsWith("--central=")) {
-                    mensajeria.setServidorCentral(DireccionPeer.parsear(args[i].substring(10)));
+                    mensajeria.setServidorCentral(DireccionPar.parsear(args[i].substring(10)));
                 } else if (!args[i].startsWith("--host=")) {
-                    red.getDirectorio().agregar(DireccionPeer.parsear(args[i]));
+                    red.getDirectorio().agregar(DireccionPar.parsear(args[i]));
                 }
             }
-            mensajeria.registrarReceptor(new IReceptorMensaje() {
+            mensajeria.attach(new IReceptorMensaje() {
                 @Override
                 public boolean acepta(String tipo) { return !TipoMensaje.valueOf(tipo).esDeDirectorio(); }
                 @Override
-                public void procesar(Mensaje mensaje) { System.out.println("Recibido: " + mensaje); }
+                public void update(Mensaje mensaje) { System.out.println("Recibido: " + mensaje); }
             });
             red.iniciar();
-            System.out.println("Par " + propia.idPeer() + " escuchando en " + propia.puerto());
+            System.out.println("Par " + propia.idPar() + " escuchando en " + propia.puerto());
             System.out.println("Comandos: carta 12 | marca 4 | reclamar CHORRO | registrar | consultar | salir");
             Scanner consola = new Scanner(System.in);
             while (consola.hasNextLine()) {

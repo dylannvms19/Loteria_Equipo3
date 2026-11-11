@@ -1,5 +1,10 @@
 package Comunicacion;
 
+import Mensajeria.IMensajeria;
+import Mensajeria.IReceptorMensaje;
+import Mensajeria.Mensaje;
+import Mensajeria.TipoMensaje;
+
 import Dominio.Carta;
 import Dominio.Partida.MetodoVictoria;
 import MVC_JugarPartida.ModeloPartida;
@@ -58,7 +63,7 @@ public class EnlacePartida implements ISalidaPartida, IReceptorMensaje {
     }
 
     @Override
-    public void procesar(final Mensaje mensaje) {
+    public void update(final Mensaje mensaje) {
         // El transporte notifica en su trabajador. El modelo y Swing se cambian en el EDT.
         SwingUtilities.invokeLater(new Runnable() {
             @Override
@@ -157,5 +162,5 @@ public class EnlacePartida implements ISalidaPartida, IReceptorMensaje {
         modelo.aplicarAccion(accion, actor, valor);
     }
 
-    public void cerrar() { anuncioListo.stop(); mensajeria.retirarReceptor(this); }
+    public void cerrar() { anuncioListo.stop(); mensajeria.detach(this); }
 }

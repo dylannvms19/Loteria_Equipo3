@@ -1,5 +1,11 @@
 package Ensamblador;
 
+import Mensajeria.Mensajeria;
+import Mensajeria.SerializadorMensajes;
+import Directorio.DirectorioPares;
+import Directorio.DireccionPar;
+import Comunicacion.IDispatcher;
+
 import Comunicacion.*;
 
 /** Crea y conecta las instancias. No transporta ni interpreta mensajes. */
@@ -11,7 +17,7 @@ public class EnsambladorRed implements AutoCloseable {
     private boolean iniciado;
     private boolean cerrado;
 
-    public EnsambladorRed(DireccionPeer propia) {
+    public EnsambladorRed(DireccionPar propia) {
         directorio = new DirectorioPares();
         dispatcher = DispatcherFactory.crear();
         receptor = new Receptor(propia.puerto());

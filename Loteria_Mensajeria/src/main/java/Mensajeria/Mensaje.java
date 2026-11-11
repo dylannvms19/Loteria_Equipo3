@@ -1,4 +1,4 @@
-package Comunicacion;
+package Mensajeria;
 
 import java.io.DataInputStream;
 import java.io.DataOutputStream;
@@ -13,7 +13,7 @@ import java.util.List;
  * que TCP nunca "pega" dos mensajes y no se usa deserialización de objetos Java.
  *
  * Formato en el cable: UTF(tipo) | int idOrigen | long secuencia | int n | n x UTF(arg)
- * 
+ *
  * @author Dylan
  */
 public final class Mensaje {

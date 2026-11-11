@@ -1,4 +1,4 @@
-package Comunicacion;
+package Mensajeria;
 
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;

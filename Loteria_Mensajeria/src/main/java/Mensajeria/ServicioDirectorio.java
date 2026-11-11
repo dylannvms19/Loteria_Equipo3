@@ -1,4 +1,7 @@
-package Comunicacion;
+package Mensajeria;
+
+import Directorio.DirectorioPares;
+import Directorio.DireccionPar;
 
 /** Atención de registros y consultas; se instala solo en el servidor central. */
 public class ServicioDirectorio implements IReceptorMensaje {
@@ -16,17 +19,17 @@ public class ServicioDirectorio implements IReceptorMensaje {
     }
 
     @Override
-    public void procesar(Mensaje mensaje) {
+    public void update(Mensaje mensaje) {
         if (mensaje.getTipo() == TipoMensaje.REGISTRAR_PAR) {
             int id = mensaje.getArgumentoEntero(0);
             if (id != mensaje.getIdOrigen()) {
                 throw new IllegalArgumentException("El id del registro no coincide con el origen.");
             }
-            directorio.agregar(new DireccionPeer(id, mensaje.getArgumento(1),
+            directorio.agregar(new DireccionPar(id, mensaje.getArgumento(1),
                     mensaje.getArgumentoEntero(2)));
         }
-        for (DireccionPeer par : directorio.obtener()) {
-            if (par.idPeer() == mensaje.getIdOrigen()) {
+        for (DireccionPar par : directorio.obtener()) {
+            if (par.idPar() == mensaje.getIdOrigen()) {
                 mensajeria.responderDirectorio(mensaje, par, directorio.serializar());
                 return;
             }

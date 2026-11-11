@@ -1,5 +1,8 @@
 package Pruebas;
 
+import Comunicacion.IDispatcher;
+import Comunicacion.IReceptorExterno;
+
 import Comunicacion.*;
 import java.io.DataOutputStream;
 import java.net.ServerSocket;

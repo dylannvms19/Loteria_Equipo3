@@ -21,7 +21,7 @@ public class EnsambladorPartida {
         IDominio dominio = new FachadaDominioMock(jugadores);
         ModeloPartida modelo = new ModeloPartida(dominio, new ComunicacionPartida());
         final EnlacePartida enlace = new EnlacePartida(modelo, red.getMensajeria());
-        red.getMensajeria().registrarReceptor(enlace);
+        red.getMensajeria().attach(enlace);
         ControlPartida control = new ControlPartida(modelo);
         VistaPartida vista = new VistaPartida(control, jugadores.get(id - 1), id == 1, true);
         modelo.attach(vista);

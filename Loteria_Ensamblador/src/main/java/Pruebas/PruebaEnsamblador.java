@@ -1,5 +1,12 @@
 package Pruebas;
 
+import Mensajeria.IReceptorMensaje;
+import Mensajeria.Mensaje;
+import Mensajeria.TipoMensaje;
+import Mensajeria.SerializadorMensajes;
+import Mensajeria.ServicioDirectorio;
+import Directorio.DireccionPar;
+
 import Comunicacion.*;
 import Ensamblador.EnsambladorRed;
 import java.net.ServerSocket;
@@ -24,7 +31,7 @@ public class PruebaEnsamblador {
         @Override
         public boolean acepta(String tipo) { return tipo.equals("MARCAR_CASILLA") || tipo.equals("CARTA_GRITADA"); }
         @Override
-        public void procesar(Mensaje mensaje) { mensajes.add(mensaje); }
+        public void update(Mensaje mensaje) { mensajes.add(mensaje); }
         Mensaje siguiente() throws InterruptedException {
             Mensaje m = mensajes.poll(5, TimeUnit.SECONDS);
             if (m == null) { throw new AssertionError("No llegó el mensaje interpretado."); }
@@ -32,24 +39,24 @@ public class PruebaEnsamblador {
         }
     }
     public static void main(String[] args) throws Exception {
-        DireccionPeer central = new DireccionPeer(0, "127.0.0.1", libre());
+        DireccionPar central = new DireccionPar(0, "127.0.0.1", libre());
         try (EnsambladorRed servidor = new EnsambladorRed(central)) {
-            servidor.getMensajeria().registrarReceptor(new ServicioDirectorio(
+            servidor.getMensajeria().attach(new ServicioDirectorio(
                     servidor.getDirectorio(), servidor.getMensajeria()));
             servidor.iniciar();
-            DireccionPeer propiaA = new DireccionPeer(1, "127.0.0.1", libre());
+            DireccionPar propiaA = new DireccionPar(1, "127.0.0.1", libre());
             try (EnsambladorRed a = new EnsambladorRed(propiaA)) {
                 a.iniciar();
-                DireccionPeer propiaB = new DireccionPeer(2, "127.0.0.1", libre());
+                DireccionPar propiaB = new DireccionPar(2, "127.0.0.1", libre());
                 try (EnsambladorRed b = new EnsambladorRed(propiaB)) {
                     b.iniciar();
                     Buzon entradaA = new Buzon(); Buzon entradaB = new Buzon();
-                    a.getMensajeria().registrarReceptor(entradaA);
-                    b.getMensajeria().registrarReceptor(entradaB);
+                    a.getMensajeria().attach(entradaA);
+                    b.getMensajeria().attach(entradaB);
                     a.getMensajeria().setServidorCentral(central);
                     b.getMensajeria().setServidorCentral(central);
                     comprobar("Primer registro central sin otros pares", a.getMensajeria().registrarEnServidor().isEmpty());
-                    List<DireccionPeer> conocidosB = b.getMensajeria().registrarEnServidor();
+                    List<DireccionPar> conocidosB = b.getMensajeria().registrarEnServidor();
                     comprobar("El segundo par descubre al primero", conocidosB.size() == 1 && conocidosB.get(0).equals(propiaA));
                     comprobar("El primero consulta y descubre al segundo", a.getMensajeria().consultarPares().contains(propiaB));
                     a.getMensajeria().enviarMensaje(TipoMensaje.CARTA_GRITADA, "12");
@@ -67,7 +74,7 @@ public class PruebaEnsamblador {
                     comprobar("Se ignoran eventos del propio nodo", entradaA.mensajes.poll(150, TimeUnit.MILLISECONDS) == null);
                     b.getMensajeria().recibir(serializador.serializar(carta)); // secuencia vieja
                     comprobar("Se ignoran duplicados recibidos", entradaB.mensajes.poll(150, TimeUnit.MILLISECONDS) == null);
-                    b.getMensajeria().retirarReceptor(entradaB);
+                    b.getMensajeria().detach(entradaB);
                     a.getMensajeria().enviarMensaje(TipoMensaje.CARTA_GRITADA, "14");
                     comprobar("Se puede retirar un receptor de Mensajería", entradaB.mensajes.poll(200, TimeUnit.MILLISECONDS) == null);
                 }

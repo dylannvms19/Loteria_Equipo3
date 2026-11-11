@@ -1,2 +1,5 @@
 /Loteria_Dominio/target/
 /Loteria_Comunicacion/target/
+
+# Salidas de compilación de todos los componentes Maven
+**/target/
