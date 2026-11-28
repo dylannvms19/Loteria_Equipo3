@@ -14,7 +14,7 @@ public class EnsambladorRed implements AutoCloseable {
     private final Receptor receptor;
     private final Mensajeria mensajeria;
     private final DirectorioPares directorio;
-    private boolean iniciado;
+    private boolean iniciado;   
     private boolean cerrado;
 
     public EnsambladorRed(DireccionPar propia) {

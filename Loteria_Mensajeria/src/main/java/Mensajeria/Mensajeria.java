@@ -17,8 +17,11 @@ import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicLong;
 
-/** Selecciona destinatarios, serializa y entrega mensajes interpretados. */
+/**
+ * Selecciona destinatarios, serializa y entrega mensajes interpretados.
+ */
 public class Mensajeria implements IMensajeria, IReceptorExterno {
+
     private final DireccionPar propia;
     private final IDispatcher dispatcher;
     private final IDirectorioPares directorio;
@@ -45,8 +48,12 @@ public class Mensajeria implements IMensajeria, IReceptorExterno {
 
     @Override
     public synchronized void attach(IReceptorMensaje receptor) {
-        if (receptor == null) { throw new IllegalArgumentException("Receptor nulo."); }
-        if (!observadores.contains(receptor)) { observadores.add(receptor); }
+        if (receptor == null) {
+            throw new IllegalArgumentException("Receptor nulo.");
+        }
+        if (!observadores.contains(receptor)) {
+            observadores.add(receptor);
+        }
     }
 
     @Override
@@ -116,8 +123,9 @@ public class Mensajeria implements IMensajeria, IReceptorExterno {
     @Override
     public void recibir(byte[] datos) {
         Mensaje mensaje;
-        try { mensaje = serializador.deserializar(datos); }
-        catch (IOException e) {
+        try {
+            mensaje = serializador.deserializar(datos);
+        } catch (IOException e) {
             System.err.println("Mensaje inválido: " + e.getMessage());
             return;
         }
@@ -129,12 +137,16 @@ public class Mensajeria implements IMensajeria, IReceptorExterno {
             }
             return;
         }
-        if (mensaje.getIdOrigen() == propia.idPar()) { return; }
+        if (mensaje.getIdOrigen() == propia.idPar()) {
+            return;
+        }
         // La deduplicación se aplica a eventos de juego, no a consultas del directorio.
         if (!mensaje.getTipo().esDeDirectorio()) {
             synchronized (ultimaSecuencia) {
                 Long ultima = ultimaSecuencia.get(mensaje.getIdOrigen());
-                if (ultima != null && mensaje.getSecuencia() <= ultima) { return; }
+                if (ultima != null && mensaje.getSecuencia() <= ultima) {
+                    return;
+                }
                 ultimaSecuencia.put(mensaje.getIdOrigen(), mensaje.getSecuencia());
             }
         }
@@ -143,10 +155,14 @@ public class Mensajeria implements IMensajeria, IReceptorExterno {
 
     private void notificar(Mensaje mensaje) {
         List<IReceptorMensaje> copia;
-        synchronized (this) { copia = new ArrayList<IReceptorMensaje>(observadores); }
+        synchronized (this) {
+            copia = new ArrayList<IReceptorMensaje>(observadores);
+        }
         for (IReceptorMensaje receptor : copia) {
             try {
-                if (receptor.acepta(mensaje.getTipo().name())) { receptor.update(mensaje); }
+                if (receptor.acepta(mensaje.getTipo().name())) {
+                    receptor.update(mensaje);
+                }
             } catch (RuntimeException e) {
                 System.err.println("Receptor de mensajes: " + e.getMessage());
             }
@@ -164,17 +180,24 @@ public class Mensajeria implements IMensajeria, IReceptorExterno {
         return consultar(nuevoMensaje(TipoMensaje.CONSULTAR_PARES));
     }
 
-    /** Bloquea hasta 5 segundos. No llamar desde el hilo Swing ni desde update(). */
+    /**
+     * Bloquea hasta 5 segundos. No llamar desde el hilo Swing ni desde
+     * update().
+     */
     private List<DireccionPar> consultar(Mensaje solicitud) throws IOException {
         synchronized (candadoConsulta) {
             DireccionPar central = directorio.getServidor();
-            if (central == null) { throw new IOException("No se configuró el servidor central."); }
+            if (central == null) {
+                throw new IOException("No se configuró el servidor central.");
+            }
             respuestas.clear();
             consultaPendiente = solicitud.getSecuencia();
             try {
                 enviar(solicitud, DestinoLogico.servidor());
                 Mensaje respuesta = respuestas.poll(5, TimeUnit.SECONDS);
-                if (respuesta == null) { throw new IOException("El directorio no respondió a tiempo."); }
+                if (respuesta == null) {
+                    throw new IOException("El directorio no respondió a tiempo.");
+                }
                 List<DireccionPar> pares = DirectorioPares.parsearLista(respuesta.getArgumento(0));
                 directorio.reemplazar(pares);
                 return directorio.listarOtros(propia.idPar());
@@ -190,7 +213,9 @@ public class Mensajeria implements IMensajeria, IReceptorExterno {
         }
     }
 
-    /** Utilizada por el servicio de directorio del servidor central. */
+    /**
+     * Utilizada por el servicio de directorio del servidor central.
+     */
     public void responderDirectorio(Mensaje solicitud, DireccionPar destino, String lista) {
         Mensaje respuesta = new Mensaje(TipoMensaje.RESPUESTA_PARES, propia.idPar(),
                 solicitud.getSecuencia(), Arrays.asList(lista));
@@ -198,5 +223,7 @@ public class Mensajeria implements IMensajeria, IReceptorExterno {
     }
 
     @Override
-    public int getIdNodo() { return propia.idPar(); }
+    public int getIdNodo() {
+        return propia.idPar();
+    }
 }

@@ -8,10 +8,16 @@ import java.awt.event.WindowEvent;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Cada proceso tiene su dominio, modelo, control y la vista de SU jugador. */
+/**
+ * Cada proceso tiene su dominio, modelo, control y la vista de SU jugador.
+ */
 public class EnsambladorPartida {
+
     private final EnsambladorRed red;
-    public EnsambladorPartida(EnsambladorRed red) { this.red = red; }
+
+    public EnsambladorPartida(EnsambladorRed red) {
+        this.red = red;
+    }
 
     public void abrir() {
         final int id = red.getMensajeria().getIdNodo();
@@ -22,12 +28,17 @@ public class EnsambladorPartida {
         ModeloPartida modelo = new ModeloPartida(dominio, new ComunicacionPartida());
         final EnlacePartida enlace = new EnlacePartida(modelo, red.getMensajeria());
         red.getMensajeria().attach(enlace);
+
         ControlPartida control = new ControlPartida(modelo);
         VistaPartida vista = new VistaPartida(control, jugadores.get(id - 1), id == 1, true);
+
         modelo.attach(vista);
         vista.addWindowListener(new WindowAdapter() {
             @Override
-            public void windowClosed(WindowEvent e) { enlace.cerrar(); red.close(); }
+            public void windowClosed(WindowEvent e) {
+                enlace.cerrar();
+                red.close();
+            }
         });
         vista.setLocation(20 + (id - 1) * 680, 20);
         modelo.notificar();

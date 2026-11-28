@@ -167,7 +167,9 @@ public class VistaPartida extends JFrame implements IVista {
 
     public void abandonarPartida() {
         control.abandonarPartida(jugador);
-        if (!enRed || puedeCerrar) { dispose(); }
+        if (!enRed || puedeCerrar) {
+            dispose();
+        }
     }
 
     @Override
@@ -186,7 +188,9 @@ public class VistaPartida extends JFrame implements IVista {
         btnAutomatico.setText(modelo.isAutomatico() ? "Pausar automático" : "Iniciar automático");
         cmbIntervalo.setSelectedItem(modelo.getIntervalo() / 1000);
         actualizando = false;
-        if (enRed && !jugador.isActivo()) { dispose(); }
+        if (enRed && !jugador.isActivo()) {
+            dispose();
+        }
     }
 
     public void ajustarControles(boolean finalizada) {

@@ -10,9 +10,11 @@ import java.util.List;
 /**
  * Unidad de intercambio entre pares. Es inmutable y tiene un formato binario
  * propio (DataOutputStream/DataInputStream) con longitudes explícitas, de modo
- * que TCP nunca "pega" dos mensajes y no se usa deserialización de objetos Java.
+ * que TCP nunca "pega" dos mensajes y no se usa deserialización de objetos
+ * Java.
  *
- * Formato en el cable: UTF(tipo) | int idOrigen | long secuencia | int n | n x UTF(arg)
+ * Formato en el cable: UTF(tipo) | int idOrigen | long secuencia | int n | n x
+ * UTF(arg)
  *
  * @author Dylan
  */
@@ -46,12 +48,16 @@ public final class Mensaje {
         return tipo;
     }
 
-    /** Id del nodo (jugador) que originó el mensaje. */
+    /**
+     * Id del nodo (jugador) que originó el mensaje.
+     */
     public int getIdOrigen() {
         return idOrigen;
     }
 
-    /** Número creciente por nodo origen; sirve para descartar duplicados. */
+    /**
+     * Número creciente por nodo origen; sirve para descartar duplicados.
+     */
     public long getSecuencia() {
         return secuencia;
     }
@@ -84,8 +90,8 @@ public final class Mensaje {
     }
 
     /**
-     * Lee un mensaje completo. Lanza EOFException si el par cerró la conexión
-     * y IOException si el contenido no respeta el protocolo.
+     * Lee un mensaje completo. Lanza EOFException si el par cerró la conexión y
+     * IOException si el contenido no respeta el protocolo.
      */
     public static Mensaje leer(DataInputStream in) throws IOException {
         String nombreTipo = in.readUTF();
