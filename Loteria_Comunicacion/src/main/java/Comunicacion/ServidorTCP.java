@@ -5,28 +5,25 @@ import java.io.IOException;
 import java.net.InetSocketAddress;
 import java.net.ServerSocket;
 import java.net.Socket;
-import java.util.concurrent.BlockingQueue;
 
-/** Escucha TCP y coloca mensajes completos en la cola que recibió del Receptor. */
+/** Escucha TCP y entrega cada mensaje completo al Receptor (entregar). */
 public class ServidorTCP implements Runnable {
     private ServerSocket servidor;
     private Socket conexion;
-    private final BlockingQueue<byte[]> colaEntrada;
+    private final Receptor receptor;
     private final int puertoLocal;
     private volatile boolean activo;
-    private boolean cerrado;
     private Thread hilo;
 
-    public ServidorTCP(int puertoLocal, BlockingQueue<byte[]> colaEntrada) {
-        if (puertoLocal < 1 || puertoLocal > 65535 || colaEntrada == null) {
-            throw new IllegalArgumentException("Puerto o cola inválidos.");
+    public ServidorTCP(int puertoLocal, Receptor receptor) {
+        if (puertoLocal < 1 || puertoLocal > 65535 || receptor == null) {
+            throw new IllegalArgumentException("Puerto o receptor inválidos.");
         }
         this.puertoLocal = puertoLocal;
-        this.colaEntrada = colaEntrada;
+        this.receptor = receptor;
     }
 
     public synchronized void iniciar() {
-        if (cerrado) { throw new IllegalStateException("ServidorTCP cerrado; cree otro."); }
         if (activo) { return; }
         try {
             servidor = new ServerSocket();
@@ -40,6 +37,7 @@ public class ServidorTCP implements Runnable {
         }
         activo = true;
         hilo = new Thread(this, "loteria-servidor-" + puertoLocal);
+        hilo.setDaemon(true);
         hilo.start();
     }
 
@@ -59,13 +57,9 @@ public class ServidorTCP implements Runnable {
                 }
                 byte[] datos = new byte[longitud];
                 entrada.readFully(datos);
-                // Es LA MISMA cola de entrada del Receptor.
-                colaEntrada.put(datos);
+                receptor.entregar(datos);
             } catch (IOException e) {
                 if (activo) { System.err.println("Recepción TCP: " + e.getMessage()); }
-            } catch (InterruptedException e) {
-                Thread.currentThread().interrupt();
-                break;
             } finally {
                 synchronized (this) { conexion = null; }
             }
@@ -75,7 +69,6 @@ public class ServidorTCP implements Runnable {
     public void cerrar() {
         Thread trabajador;
         synchronized (this) {
-            cerrado = true;
             activo = false;
             trabajador = hilo;
             if (trabajador != null) { trabajador.interrupt(); }

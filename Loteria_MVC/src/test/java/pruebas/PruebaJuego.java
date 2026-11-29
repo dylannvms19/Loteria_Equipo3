@@ -3,7 +3,7 @@
  * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
  */
 package pruebas;
-
+/*
 import MVC_JugarPartida.IModelo;
 import MVC_JugarPartida.IVista;
 import MVC_JugarPartida.PanelTablero;

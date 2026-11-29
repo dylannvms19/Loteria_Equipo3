@@ -2,6 +2,7 @@ package Pruebas;
 
 import Comunicacion.IReceptorExterno;
 import Comunicacion.Receptor;
+import Comunicacion.ServidorTCP;
 import java.nio.charset.StandardCharsets;
 import java.util.Scanner;
 
@@ -9,7 +10,7 @@ import java.util.Scanner;
 public class ServidorPrueba {
     public static void main(String[] args) {
         int puerto = args.length > 0 ? Integer.parseInt(args[0]) : 5000;
-        Receptor receptor = new Receptor(puerto);
+        Receptor receptor = new Receptor();
         receptor.attach(new IReceptorExterno() {
             @Override
             public void recibir(byte[] datos) {
@@ -17,11 +18,12 @@ public class ServidorPrueba {
                         + new String(datos, StandardCharsets.UTF_8));
             }
         });
+        ServidorTCP servidor = new ServidorTCP(puerto, receptor);
         try {
-            receptor.iniciar();
+            servidor.iniciar();
             System.out.println("Escuchando en " + puerto + ". Enter para cerrar.");
             Scanner entrada = new Scanner(System.in);
             if (entrada.hasNextLine()) { entrada.nextLine(); }
-        } finally { receptor.cerrar(); }
+        } finally { servidor.cerrar(); }
     }
 }

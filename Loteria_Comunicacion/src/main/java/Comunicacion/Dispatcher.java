@@ -4,74 +4,70 @@ import java.io.IOException;
 import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.LinkedBlockingQueue;
 
-/** Una cola de salida y un trabajador que realiza los envíos en orden. */
-public class Dispatcher implements IDispatcher, Runnable {
-    private final BlockingQueue<Envio> colaSalida = new LinkedBlockingQueue<Envio>(256);
-    private final ClienteTCP cliente;
+/**
+ * Cola de salida con un único trabajador. El trabajador se inicia en el
+ * constructor, retira cada Envio y lo notifica a su IObservadorSalida.
+ */
+public class Dispatcher implements IDispatcher {
+    private final BlockingQueue<Envio> colaSalida = new LinkedBlockingQueue<Envio>();
+    private final IObservadorSalida observadorSalida;
     private volatile boolean activo;
-    private boolean cerrado;
-    private int pendientes;
-    private Thread hilo;
+    private final Thread hilo;
 
-    public Dispatcher(ClienteTCP cliente) {
-        if (cliente == null) { throw new IllegalArgumentException("Falta ClienteTCP."); }
-        this.cliente = cliente;
+    public Dispatcher(IObservadorSalida observadorSalida) {
+        if (observadorSalida == null) { throw new IllegalArgumentException("Falta el observador de salida."); }
+        this.observadorSalida = observadorSalida;
+        this.activo = true;
+        this.hilo = new Thread(new Runnable() {
+            @Override
+            public void run() { trabajar(); }
+        }, "loteria-dispatcher");
+        this.hilo.setDaemon(true);
+        this.hilo.start();
     }
 
+    /** Encola un Envio (una llamada por destinatario). */
     @Override
-    public synchronized void iniciar() {
-        if (cerrado) { throw new IllegalStateException("Dispatcher cerrado; cree otro."); }
-        if (activo) { return; }
-        activo = true;
-        hilo = new Thread(this, "loteria-dispatcher");
-        hilo.start();
-    }
-
-    @Override
-    public synchronized void enviar(byte[] datos, String ip, int puerto) {
-        if (!activo || cerrado) { throw new IllegalStateException("Dispatcher no iniciado o cerrado."); }
-        if (!colaSalida.offer(new Envio(datos, ip, puerto))) {
-            throw new IllegalStateException("Cola de salida llena.");
+    public void enviar(byte[] datos, String ip, int puerto) {
+        if (!activo) { throw new IllegalStateException("Dispatcher cerrado."); }
+        Envio envio = new Envio(datos, ip, puerto);
+        try { colaSalida.put(envio); }
+        catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new IllegalStateException("Envío interrumpido.", e);
         }
-        pendientes++;
     }
 
-    @Override
-    public void run() {
+    private void trabajar() {
         while (activo) {
-            try {
-                Envio envio = colaSalida.take();
-                try { if (activo) { cliente.enviar(envio); } }
-                finally { synchronized (this) { pendientes--; notifyAll(); } }
-            } catch (InterruptedException e) {
+            try { notificar(colaSalida.take()); }
+            catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
                 break;
-            } catch (IOException e) {
-                if (activo) { System.err.println("No se pudo enviar: " + e.getMessage()); }
             }
         }
     }
 
-    /** Espera hasta 2.5 s los envíos encolados; luego cancela lo que reste. */
-    @Override
-    public void cerrar() {
-        Thread trabajador;
-        synchronized (this) {
-            cerrado = true;
-            long fin = System.nanoTime() + 2500000000L;
-            while (activo && pendientes > 0 && System.nanoTime() < fin) {
-                try { wait(50); }
-                catch (InterruptedException e) { Thread.currentThread().interrupt(); break; }
-            }
-            activo = false;
-            colaSalida.clear();
-            trabajador = hilo;
-            if (trabajador != null) { trabajador.interrupt(); }
+    private void notificar(Envio envio) {
+        try { observadorSalida.update(envio); }
+        catch (RuntimeException e) {
+            System.err.println("Falló el observador de salida: " + e.getMessage());
         }
-        cliente.cerrar();
-        if (trabajador != null && trabajador != Thread.currentThread()) {
-            try { trabajador.join(2500); }
+    }
+
+    /** No está en el diagrama: espera hasta 2.5 s lo encolado y detiene al trabajador. */
+    public void cerrar() {
+        long fin = System.nanoTime() + 2500000000L;
+        while (hilo.isAlive() && !colaSalida.isEmpty() && System.nanoTime() < fin) {
+            try { Thread.sleep(20); }
+            catch (InterruptedException e) { Thread.currentThread().interrupt(); break; }
+        }
+        activo = false;
+        hilo.interrupt();
+        if (hilo != Thread.currentThread()) {
+            try { hilo.join(2500); }
             catch (InterruptedException e) { Thread.currentThread().interrupt(); }
         }
     }
 }
+

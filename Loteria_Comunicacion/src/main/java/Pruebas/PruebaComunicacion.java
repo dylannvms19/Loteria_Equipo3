@@ -1,9 +1,14 @@
 package Pruebas;
 
+import Comunicacion.ClienteTCP;
+import Comunicacion.Dispatcher;
+import Comunicacion.DispatcherFactory;
+import Comunicacion.Envio;
 import Comunicacion.IDispatcher;
+import Comunicacion.IObservadorSalida;
 import Comunicacion.IReceptorExterno;
-
-import Comunicacion.*;
+import Comunicacion.Receptor;
+import Comunicacion.ServidorTCP;
 import java.io.DataOutputStream;
 import java.net.ServerSocket;
 import java.net.Socket;
@@ -40,26 +45,62 @@ public class PruebaComunicacion {
 
     private static byte[] bytes(String texto) { return texto.getBytes(StandardCharsets.UTF_8); }
 
+    /** Dispatcher y Receptor se prueban aislados de TCP, como separa el diagrama. */
+    private static void pruebasSinRed() throws Exception {
+        final BlockingQueue<Envio> vistos = new LinkedBlockingQueue<Envio>();
+        final int[] llamadas = {0};
+        Dispatcher aislado = new Dispatcher(new IObservadorSalida() {
+            @Override
+            public void update(Envio envio) {
+                if (llamadas[0]++ == 0) { throw new IllegalStateException("Falla intencional de prueba"); }
+                vistos.add(envio);
+            }
+        });
+        try {
+            aislado.enviar(bytes("primero"), "10.0.0.5", 7000);
+            aislado.enviar(bytes("segundo"), "10.0.0.6", 7001);
+            Envio envio = vistos.poll(5, TimeUnit.SECONDS);
+            verificar("Dispatcher notifica a su IObservadorSalida con el destino",
+                    envio != null && Arrays.equals(bytes("segundo"), envio.getDatos())
+                    && envio.getIp().equals("10.0.0.6") && envio.getPuerto() == 7001);
+            verificar("Un observador de salida defectuoso no mata al trabajador", llamadas[0] == 2);
+        } finally { aislado.cerrar(); }
+
+        boolean nulo = false;
+        try { new Dispatcher(null); }
+        catch (IllegalArgumentException e) { nulo = true; }
+        verificar("Dispatcher exige su observador de salida", nulo);
+
+        Receptor suelto = new Receptor();
+        Buzon buzon = new Buzon();
+        suelto.attach(buzon);
+        suelto.entregar(bytes("directo"));
+        verificar("Receptor.entregar notifica en el mismo hilo, sin red",
+                buzon.datos.peek() != null && Arrays.equals(bytes("directo"), buzon.siguiente()));
+    }
+
     public static void main(String[] args) throws Exception {
+        pruebasSinRed();
+
         int puertoA = puertoLibre();
-        Receptor a = new Receptor(puertoA);
+        Receptor a = new Receptor();
+        ServidorTCP servidorA = new ServidorTCP(puertoA, a);
         int puertoB;
-        Receptor b = null;
+        Receptor b = new Receptor();
+        ServidorTCP servidorB = null;
         IDispatcher salidaA = DispatcherFactory.crear();
         IDispatcher salidaB = DispatcherFactory.crear();
         Buzon entradaA = new Buzon();
         Buzon entradaB = new Buzon();
         try {
             a.attach(entradaA);
-            a.iniciar();
+            servidorA.iniciar();
             puertoB = puertoLibre();
-            b = new Receptor(puertoB);
+            servidorB = new ServidorTCP(puertoB, b);
             b.attach(entradaB);
             b.attach(entradaB);
-            b.iniciar();
-            salidaA.iniciar();
-            salidaB.iniciar();
-            a.iniciar(); salidaA.iniciar(); // Inicio repetido no crea trabajadores extra.
+            servidorB.iniciar();
+            servidorA.iniciar(); // Inicio repetido no crea trabajadores extra.
 
             salidaA.enviar(bytes("CARTA:12 áéñ"), "127.0.0.1", puertoB);
             verificar("A envía a B y conserva UTF-8", Arrays.equals(bytes("CARTA:12 áéñ"), entradaB.siguiente()));
@@ -124,7 +165,7 @@ public class PruebaComunicacion {
             salidaA.enviar(bytes("sigue"), "127.0.0.1", puertoB);
             verificar("Un destino caído no mata Dispatcher", Arrays.equals(bytes("sigue"), entradaB.siguiente()));
 
-            Receptor ocupado = new Receptor(puertoB);
+            ServidorTCP ocupado = new ServidorTCP(puertoB, new Receptor());
             boolean falloPuerto = false;
             try { ocupado.iniciar(); }
             catch (IllegalStateException e) { falloPuerto = true; }
@@ -135,15 +176,16 @@ public class PruebaComunicacion {
             catch (IllegalArgumentException e) { limite = true; }
             verificar("Se rechazan mensajes mayores al límite", limite);
         } finally {
-            salidaA.cerrar(); salidaB.cerrar(); a.cerrar();
-            if (b != null) { b.cerrar(); }
+            ((Dispatcher) salidaA).cerrar(); ((Dispatcher) salidaB).cerrar();
+            servidorA.cerrar();
+            if (servidorB != null) { servidorB.cerrar(); }
         }
         boolean cerrado = false;
         try { salidaA.enviar(bytes("tarde"), "127.0.0.1", puertoA); }
         catch (IllegalStateException e) { cerrado = true; }
         verificar("No se encola después del cierre", cerrado);
-        a.cerrar(); salidaA.cerrar();
-        Receptor nuevo = new Receptor(puertoA);
+        servidorA.cerrar(); ((Dispatcher) salidaA).cerrar();
+        ServidorTCP nuevo = new ServidorTCP(puertoA, new Receptor());
         try { nuevo.iniciar(); verificar("El cierre libera el puerto", true); }
         finally { nuevo.cerrar(); }
         boolean hilosVivos = false;

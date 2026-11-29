@@ -78,7 +78,8 @@ public class ModeloPartida implements IModelo {
     public void detach(IVista observador) {
         throw new UnsupportedOperationException("Not supported yet."); // Generated from nbfs://nbhost/SystemFileSystem/Templates/Classes/Code/GeneratedMethodBody
     }
-//
+    
+    
 //    private final IDominio dominio;
 //    private final ComunicacionPartida comunicacion;
 //    private final List<IVista> observadores = new ArrayList<IVista>();
