@@ -5,7 +5,5 @@ package Mensajeria;
  */
 public interface IReceptorMensaje {
 
-    boolean acepta(String tipo);
-
-    void update(Mensaje mensaje);
+    void update(IConsultaMensaje consulta);
 }
