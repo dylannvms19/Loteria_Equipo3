@@ -5,7 +5,7 @@
 package Griton;
 
 /**
- *
+ * Permite controlar la extracción manual o automática de cartas en el anfitrión.
  * @author josma
  */
 public interface IGriton {

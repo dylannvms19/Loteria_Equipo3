@@ -9,9 +9,7 @@ import java.util.Collections;
 import java.util.List;
 
 /**
- * Aqui quedan las cartas que todavia se pueden gritar. Al jalar una pues deja
- * de estar disponible
- *
+ * Mantiene las cartas pendientes y permite extraerlas al azar o retirarlas por su ID.
  * @author Ori
  */
 public class Baraja {

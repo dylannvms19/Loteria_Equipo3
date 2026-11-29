@@ -10,7 +10,7 @@ import java.awt.event.*;
 import javax.swing.*;
 
 /**
- *
+ * Dibuja una carta del tablero y su marca, y comunica la selección al panel.
  * @author ori
  */
 public class CasillaVista extends JButton {

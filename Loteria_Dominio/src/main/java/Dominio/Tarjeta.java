@@ -8,7 +8,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- *
+ * Reúne las cartas de un tablero en el orden de sus casillas.
  * @author Diego
  */
 public class Tarjeta {

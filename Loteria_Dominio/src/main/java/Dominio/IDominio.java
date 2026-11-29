@@ -9,7 +9,7 @@ import Dominio.Partida.MetodoVictoria;
 import java.util.List;
 
 /**
- *
+ * Define las jugadas locales y el intercambio de estado público de la partida.
  * @author Diego
  */
 public interface IDominio {
@@ -22,8 +22,10 @@ public interface IDominio {
 
     void aplicarMensaje(String mensaje);
 
+    /** Acepta una marca nueva si la posición es válida y su carta ya salió. */
     boolean marcarCasilla(Jugador jugador, int posicion);
 
+    /** Registra el premio si el jugador completa el patrón y el método sigue disponible. */
     boolean reclamarPremio(Jugador jugador, MetodoVictoria metodo);
 
     void abandonarPartida(Jugador jugador);
@@ -46,7 +48,9 @@ public interface IDominio {
 
     boolean hayCartas();
 
+    /** Prepara una foto pública para publicar después de una jugada local. */
     PartidaDTO getEstado();
 
+    /** Incorpora una foto de los mismos tableros sin repetir cartas ni premios. */
     void incorporarEstadoRemoto(PartidaDTO foto);
 }

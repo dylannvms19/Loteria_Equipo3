@@ -12,7 +12,7 @@ import java.awt.event.*;
 import javax.swing.*;
 
 /**
- *
+ * Muestra la partida de un jugador y delega sus acciones en el control.
  * @author ori
  */
 public class VistaPartida extends JFrame implements IVista {

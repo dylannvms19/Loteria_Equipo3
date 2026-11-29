@@ -13,6 +13,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 
+/** Transporta el tablero ordenado, las marcas, el puntaje y los premios de un jugador. */
 public class JugadorDTO implements Serializable {
 
     public enum Premio {

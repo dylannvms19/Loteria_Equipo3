@@ -5,7 +5,7 @@
 package Dominio;
 
 /**
- * Es la carta general y con el id se identifica la carta del juego aunque salga en mas de una tabla
+ * Representa una carta del catálogo. Su ID identifica la misma carta en cualquier tablero.
  * @author Ori
  */
 public class Carta {

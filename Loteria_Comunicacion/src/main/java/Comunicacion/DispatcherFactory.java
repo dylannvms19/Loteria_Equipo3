@@ -1,10 +1,10 @@
 package Comunicacion;
 
-/** Construye el emisor concreto sin exponerlo a quien pide IDispatcher. */
+/** Construye el emisor y permite al ensamblador cerrar su trabajador. */
 public final class DispatcherFactory {
     private DispatcherFactory() { }
 
-    public static IDispatcher crear() {
+    public static Dispatcher crear() {
         return new Dispatcher(new ClienteTCP());
     }
 }

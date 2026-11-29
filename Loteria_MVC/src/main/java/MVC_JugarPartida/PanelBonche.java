@@ -8,7 +8,7 @@ import java.awt.*;
 import java.util.List;
 import javax.swing.*;
 /**
- *
+ * Muestra las cartas que ya salieron durante la partida.
  * @author ori
  */
 public class PanelBonche extends JPanel {

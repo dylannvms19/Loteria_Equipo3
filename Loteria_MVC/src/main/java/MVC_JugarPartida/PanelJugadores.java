@@ -8,7 +8,7 @@ import java.awt.*;
 import java.util.List;
 import javax.swing.*;
 /**
- *
+ * Muestra miniaturas de los demás jugadores con sus marcas y puntajes.
  * @author ori
  */
 public class PanelJugadores extends JPanel{

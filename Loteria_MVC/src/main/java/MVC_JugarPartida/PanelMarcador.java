@@ -6,7 +6,7 @@ package MVC_JugarPartida;
 import java.awt.*;
 import javax.swing.*;
 /**
- *
+ * Presenta el puntaje y el aviso de la partida.
  * @author ori
  */
 public class PanelMarcador extends JPanel{

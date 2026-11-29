@@ -3,6 +3,7 @@ package Mensajeria;
 import DTOS.PartidaDTO;
 import java.io.Serializable;
 
+/** Contiene una foto de partida, su remitente y el ID de envío local a ese remitente. */
 public class Mensaje implements Serializable {
 
     private int id;

@@ -5,7 +5,7 @@
 package Dominio;
 
 /**
- *
+ * Mantiene el nombre, el puntaje y el estado activo de un jugador durante la partida.
  * @author Diego
  */
 public class Jugador {

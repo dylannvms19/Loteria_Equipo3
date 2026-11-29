@@ -8,7 +8,7 @@ import java.util.List;
 import java.awt.*;
 import javax.swing.*;
 /**
- *
+ * Muestra las cartas y marcas del tablero y comunica la selección de casillas a la vista.
  * @author ori
  */
 public class PanelTablero extends JPanel{

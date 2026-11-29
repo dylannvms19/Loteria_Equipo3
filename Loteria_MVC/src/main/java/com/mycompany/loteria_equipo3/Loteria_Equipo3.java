@@ -1,6 +1,7 @@
 package com.mycompany.loteria_equipo3;
 import Comunicacion.ComunicacionPartida;
 import Dominio.*;
+import Griton.Griton;
 import MVC_JugarPartida.ControlPartida;
 import MVC_JugarPartida.ModeloPartida;
 import MVC_JugarPartida.VistaPartida;
@@ -25,10 +26,11 @@ public class Loteria_Equipo3 {
         List<Jugador> jugadores = new ArrayList<Jugador>();
         jugadores.add(new Jugador(1, "Jugador 1", 0));
         jugadores.add(new Jugador(2, "Jugador 2", 0));
-        IDominio dominio = new FachadaDominioMock(jugadores);
+        IDominio dominio = new FachadaDominio(jugadores);
         ComunicacionPartida comunicacion = new ComunicacionPartida();
         Dimension pantalla = Toolkit.getDefaultToolkit().getScreenSize();
         ModeloPartida modelo = new ModeloPartida(dominio, comunicacion);
+        comunicacion.conectarGriton(new Griton(dominio, modelo::cartaGritada));
         ControlPartida control = new ControlPartida(modelo);
         for (int i = 0; i < jugadores.size(); i++) {
             Jugador jugador = jugadores.get(i);

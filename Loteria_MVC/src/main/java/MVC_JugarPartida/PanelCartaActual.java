@@ -9,7 +9,7 @@ import java.awt.*;
 import javax.swing.*;
 
 /**
- *
+ * Presenta la última carta gritada o el estado de espera inicial.
  * @author ori
  */
 public class PanelCartaActual extends JPanel{

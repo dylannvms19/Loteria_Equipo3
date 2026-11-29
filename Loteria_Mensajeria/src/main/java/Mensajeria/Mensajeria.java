@@ -9,6 +9,7 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 
+/** Serializa las fotos para los demás pares y notifica a los observadores de cada sobre recibido. */
 public class Mensajeria implements IMensajeria, IReceptorExterno, IConsultaMensaje {
 
     private IDispatcher dispatcher;

@@ -5,7 +5,7 @@
 package Dominio;
 
 /**
- *
+ * Asocia un tablero con sus marcas. Solo permite marcar una vez cada posición válida.
  * @author Diego
  */
 public class TarjetaJugador {

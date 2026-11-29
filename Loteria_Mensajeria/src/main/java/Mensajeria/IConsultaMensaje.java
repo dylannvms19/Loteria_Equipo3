@@ -7,7 +7,7 @@ package Mensajeria;
 import DTOS.PartidaDTO;
 
 /**
- *
+ * Expone el remitente y la foto del sobre que Mensajería está notificando.
  * @author MrGam
  */
 public interface IConsultaMensaje {

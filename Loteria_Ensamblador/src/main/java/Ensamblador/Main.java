@@ -6,6 +6,7 @@ import Comunicacion.*;
 import javax.swing.JOptionPane;
 import javax.swing.SwingUtilities;
 
+/** Arranca un jugador de la demo TCP con las direcciones precargadas. */
 public class Main {
 
     /**

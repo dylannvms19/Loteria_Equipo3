@@ -7,7 +7,7 @@ package DTOS;
 import java.io.Serializable;
 
 /**
- *
+ * Transporta el ID, el nombre y la ruta de imagen de una carta.
  * @author  MrGam
  */
 public class CartaDTO implements Serializable {

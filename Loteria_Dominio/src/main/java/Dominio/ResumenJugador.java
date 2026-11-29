@@ -8,7 +8,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- *
+ * Proporciona los datos que la vista necesita para mostrar la miniatura y el puntaje de un jugador.
  * @author Diego
  */
 public class ResumenJugador {

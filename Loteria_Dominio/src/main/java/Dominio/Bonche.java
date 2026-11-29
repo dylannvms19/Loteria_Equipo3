@@ -8,7 +8,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Aqui quedan las cartas que ya salieron. Se consulta el bonche para saber  si el jugador tiene derechp a marcar
+ * Conserva las cartas gritadas sin repetirlas y permite comprobar si una carta ya salió.
  * @author Ori
  */
 public class Bonche {

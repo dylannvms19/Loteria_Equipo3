@@ -9,7 +9,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- *
+ * Transporta la foto pública de la partida. La baraja pendiente permanece en el dominio.
  * @author MrGam
  */
 public class PartidaDTO implements Serializable {

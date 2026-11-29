@@ -11,7 +11,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- *
+ * Mantiene los tableros, la baraja, el bonche y el ganador de cada método de victoria.
  * @author Diego
  */
 public class Partida  {

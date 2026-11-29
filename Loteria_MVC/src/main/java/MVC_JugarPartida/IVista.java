@@ -5,11 +5,11 @@
 package MVC_JugarPartida;
 
 /**
- *
+ * Recibe cambios del modelo y consulta el estado actualizado mediante IModelo.
  * @author josma
  */
 public interface IVista {
 
-    //IVista es el suscriber 
+    /** Refresca la vista consultando el estado que ya aplicó el modelo. */
     public void update(IModelo consulta);
 }

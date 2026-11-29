@@ -2,31 +2,147 @@ package MVC_JugarPartida;
 
 import Comunicacion.ComunicacionPartida;
 import DTOS.PartidaDTO;
-import Dominio.*;
+import Dominio.Carta;
+import Dominio.IDominio;
+import Dominio.Jugador;
 import Dominio.Partida.MetodoVictoria;
+import Dominio.ResumenJugador;
 import java.util.ArrayList;
 import java.util.List;
 
+/** Coordina el dominio, las vistas y el enlace de red en el hilo de Swing. */
 public class ModeloPartida implements IModelo {
 
-    //Fachada del dominio
     private final IDominio dominio;
-    //Enlace con la red (Mensajería) y temp del modo automatico
-    private final ComunicacionPartida comunicacionPartida;
-    //Array de las vistas suscritas (metiches), una por jugador local y una red
-    private final List<IVista> observadores = new ArrayList<IVista>();
+    private final ComunicacionPartida comunicacion;
+    private final List<IVista> observadores = new ArrayList<>();
+    private int idLocal;
+    private boolean iniciada = true;
 
-    //Inicializamos las variables
-    public ModeloPartida(IDominio dominio, ComunicacionPartida comunicacionPartida) {
-        if (dominio == null || comunicacionPartida == null) {
-            throw new IllegalArgumentException("El modelo no funciona sin dominio y comunicación");
+    public ModeloPartida(IDominio dominio, ComunicacionPartida comunicacion) {
+        if (dominio == null || comunicacion == null) {
+            throw new IllegalArgumentException("El modelo necesita dominio y comunicación.");
         }
         this.dominio = dominio;
-        this.comunicacionPartida = comunicacionPartida;
-        comunicacionPartida.conectarModelo(this);
+        this.comunicacion = comunicacion;
+        comunicacion.conectarModelo(this);
     }
 
-    //Consulta directa al dominio, nomas IModelo la lee
+    public void prepararEnRed(int idLocal) {
+        this.idLocal = idLocal;
+        iniciada = false;
+    }
+
+    public void iniciarGriton() {
+        if (idLocal == 1 && !iniciada && !isFinalizada()) {
+            iniciada = true;
+            comunicacion.iniciarGriton();
+            comunicacion.siguiente();
+        }
+    }
+
+    public void publicarEstado() {
+        comunicacion.publicar(dominio.getEstado());
+    }
+
+    /** Refresca las vistas después de incorporar una foto remota a la réplica. */
+    public void actualizar(PartidaDTO foto) {
+        if (foto == null) {
+            return;
+        }
+        dominio.incorporarEstadoRemoto(foto);
+        iniciada = true;
+        // La vista consulta la réplica ya actualizada. Una foto recibida no se publica de nuevo.
+        notificar();
+    }
+
+    public void notificar() {
+        comunicacion.detenerSiFinalizo();
+        for (IVista vista : List.copyOf(observadores)) {
+            vista.update(this);
+        }
+    }
+
+    public void cartaGritada() {
+        terminarAccion(true);
+    }
+
+    public void jalarCarta() {
+        if (iniciada && !isFinalizada() && puedeControlarGriton()) {
+            comunicacion.siguiente();
+        }
+    }
+
+    public void marcarCasilla(Jugador jugador, int posicion) {
+        if (puedeJugar(jugador)) {
+            terminarAccion(dominio.marcarCasilla(jugador, posicion));
+        }
+    }
+
+    public void reclamarPremio(Jugador jugador, MetodoVictoria metodo) {
+        if (puedeJugar(jugador)) {
+            terminarAccion(dominio.reclamarPremio(jugador, metodo));
+        }
+    }
+
+    public void abandonarPartida(Jugador jugador) {
+        if (puedeJugar(jugador)) {
+            boolean activo = dominio.getJugadores().stream()
+                    .anyMatch(item -> item.getIdJugador() == jugador.getIdJugador() && item.isActivo());
+            if (activo) {
+                dominio.abandonarPartida(jugador);
+                terminarAccion(true);
+            }
+        }
+    }
+
+    private boolean puedeJugar(Jugador jugador) {
+        return iniciada && !isFinalizada() && jugador != null
+                && (idLocal == 0 || jugador.getIdJugador() == idLocal);
+    }
+
+    private boolean puedeControlarGriton() {
+        return idLocal == 0 || idLocal == 1;
+    }
+
+    private void terminarAccion(boolean aceptada) {
+        if (aceptada && idLocal != 0) {
+            publicarEstado();
+        }
+        notificar();
+    }
+
+    public void cambiarAutomatico() {
+        if (iniciada && !isFinalizada() && puedeControlarGriton()) {
+            comunicacion.cambiarAutomatico();
+        }
+    }
+
+    public void cambiarIntervalo(int milisegundos) {
+        if (puedeControlarGriton()) {
+            comunicacion.cambiarIntervalo(milisegundos);
+        }
+    }
+
+    public void cerrarVista(IVista vista) {
+        detach(vista);
+        if (observadores.isEmpty()) {
+            comunicacion.detener();
+        }
+    }
+
+    @Override
+    public void attach(IVista vista) {
+        if (vista != null && !observadores.contains(vista)) {
+            observadores.add(vista);
+        }
+    }
+
+    @Override
+    public void detach(IVista vista) {
+        observadores.remove(vista);
+    }
+
     @Override
     public List<Carta> getCartasTabla(Jugador jugador) {
         return dominio.getCartasTabla(jugador);
@@ -47,19 +163,10 @@ public class ModeloPartida implements IModelo {
         return dominio.getCartasGritadas();
     }
 
-    //Regresa a todos menos al consultante, por asi decirlo 
     @Override
     public List<ResumenJugador> getJugadores(Jugador jugador) {
-        //Creamos un arreglo para los jugadores
-        List<ResumenJugador> otros = new ArrayList<ResumenJugador>();
-        //Hacemos un for para ir agregando a los jugadores que no coincidan con el id
-        //del jugador de este par
-        for (ResumenJugador item : dominio.getJugadores()) {
-            if (jugador == null || item.getIdJugador() != jugador.getIdJugador()) {
-                otros.add(item);
-            }
-        }
-        return otros;
+        return dominio.getJugadores().stream()
+                .filter(item -> jugador == null || item.getIdJugador() != jugador.getIdJugador()).toList();
     }
 
     @Override
@@ -69,7 +176,12 @@ public class ModeloPartida implements IModelo {
 
     @Override
     public String getAviso() {
-        return dominio.getAviso();
+        return iniciada ? dominio.getAviso() : "Esperando a que los dos jugadores estén listos...";
+    }
+
+    @Override
+    public boolean isIniciada() {
+        return iniciada;
     }
 
     @Override
@@ -84,128 +196,11 @@ public class ModeloPartida implements IModelo {
 
     @Override
     public boolean isAutomatico() {
-        return comunicacionPartida.isAutomatico();
+        return comunicacion.isAutomatico();
     }
 
     @Override
     public int getIntervalo() {
-        return comunicacionPartida.getIntervalo();
-    }
-
-    //OBSERVADORES DE SUSCRIPCIÓN Y NOTIFICACIÓN
-    @Override
-    public void attach(IVista observador) {
-        if (observador != null && !observadores.contains(observador)) {
-            observadores.add(observador);
-        }
-    }
-
-    @Override
-    public void detach(IVista observador) {
-        observadores.remove(observador);
-    }
-
-    public void actualizar(PartidaDTO partidaRecibida) {
-        if (partidaRecibida == null) {
-            return;
-        }
-        dominio.incorporarEstadoRemoto(partidaRecibida);
-        notificar();
-    }
-
-    /**
-     * Este metodo notifica a todas las vistas que el estado cambio Pero antes
-     * de eso comunicación detiene la partida SI la partida finalizo o ya no
-     * quedan cartas
-     */
-    public void notificar() {
-
-        //Attach = suscribirse / enchufar
-        //Detach = desuscribirse / desenchufar
-        comunicacionPartida.detenerSiFinalizo();
-        // Se recorre una copia de la lista donde si alguna vista hace detach
-        // durante su update(), la lista original cambia pero este for no se rompe
-        // evitando que el programa truene
-        for (IVista observador : new ArrayList<IVista>(observadores)) {
-            observador.update(this);
-        }
-
-    }
-
-    //Estos metodos vienen desde el control partida o desde el gritón
-    public void jalarCarta() {
-        //Si la partida ya se acabo, regresa
-        if (dominio.isFinalizada()) {
-            return;
-        }
-        Carta carta = dominio.jalarCarta(); //Jalamos la carta
-        //notificar al resto de suscriptores 
-        notificar();
-        if (carta != null) {
-            PartidaDTO dto = dominio.getEstado();
-            comunicacionPartida.publicar(dto);
-        }
-    }
-    
-        /**
-     * Marca una casilla de la tabla del jugador.
-     * Si el dominio la acepta, se publica la foto a los demás pares.
-     */
-    public void marcarCasilla(Jugador jugador, int posicion) {
-        boolean aceptada = dominio.marcarCasilla(jugador, posicion);
-        notificar();
-        if (aceptada) {
-            
-            PartidaDTO dto = dominio.getEstado();
-            comunicacionPartida.publicar(dto);
-        }
-    }
-
-    /**
-     * Reclama Chorro, Cuatro esquinas, Centro o Buenas.
-     * Si el dominio lo acepta, se publica el nuevo estado (puntaje, fin...).
-     */
-    public void reclamarPremio(Jugador jugador, MetodoVictoria metodo) {
-        boolean aceptada = dominio.reclamarPremio(jugador, metodo);
-        notificar();
-        if (aceptada) {
-            PartidaDTO dto = dominio.getEstado();
-            comunicacionPartida.publicar(dto);
-        }
-    }
-
-    /**
-     * El jugador sale de la partida. El dominio no regresa boolean aquí,
-     * así que se publica siempre que la partida siguiera en curso.
-     */
-    public void abandonarPartida(Jugador jugador) {
-        if (dominio.isFinalizada()) {
-            return;
-        }
-        dominio.abandonarPartida(jugador);
-        notificar();
-        PartidaDTO dto = dominio.getEstado();
-        comunicacionPartida.publicar(dto);
-    }
-
-    /** Inicia o pausa el modo automático del Gritón (vía comunicación). */
-    public void cambiarAutomatico() {
-        comunicacionPartida.cambiarAutomatico();
-    }
-
-    /** Cambia cada cuántos milisegundos grita el Gritón en automático. */
-    public void cambiarIntervalo(int milisegundos) {
-        comunicacionPartida.cambiarIntervalo(milisegundos);
-    }
-
-    /**
-     * Una vista se cerró: se quita de los observadores. Si ya no queda
-     * ninguna, se detiene el Gritón para que no siga gritando cartas.
-     */
-    public void cerrarVista(IVista vista) {
-        detach(vista);
-        if (observadores.isEmpty()) {
-            comunicacionPartida.detener();
-        }
+        return comunicacion.getIntervalo();
     }
 }

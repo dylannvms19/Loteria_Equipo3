@@ -10,7 +10,7 @@ import Dominio.ResumenJugador;
 import java.util.List;
 
 /**
- *
+ * Ofrece a la vista consultas de la partida y la suscripción a sus cambios.
  * @author josma
  */
 public interface IModelo {
@@ -38,6 +38,8 @@ public interface IModelo {
 
     //Metodo para saber si la partida esta finalizada o cancelada
     boolean isFinalizada();
+
+    boolean isIniciada();
 
     //Metodo para saber si es que aún hay cartas en la baraja
     boolean hayCartas();
