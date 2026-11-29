@@ -35,7 +35,7 @@ public class ControlPartida {
     }
 
     public void cambiarIntervalo(int milisegundos) {
-        modelo.cambiarIntervalo(milisegundos);
+        modelo.getIntervalo();
     }
 
     public void cerrarVista(IVista vista) {
