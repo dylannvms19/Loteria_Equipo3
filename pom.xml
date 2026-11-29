@@ -17,5 +17,6 @@
         <module>Loteria_Ensamblador</module>
         <module>Loteria_MVC</module>
         <module>Loteria_Griton</module>
+        <module>Loteria_DTO</module>
     </modules>
 </project>
