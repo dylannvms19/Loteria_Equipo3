@@ -8,6 +8,22 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class ModeloPartida implements IModelo {
+    //Fachada del dominio
+    private final IDominio dominio;
+    //Enlace con la red (Mensajería) y temp del modo automatico
+    private final ComunicacionPartida comunicacionPartida; 
+    //Array de las vistas suscritas (metiches), una por jugador local y una red
+    private final List<IVista> observadores = new ArrayList<IVista>();
+    
+    //Inicializamos las variables
+    public ModeloPartida(IDominio dominio, ComunicacionPartida comunicacionPartida){
+        if(dominio == null || comunicacionPartida == null){
+            throw new IllegalArgumentException("El modelo no funciona sin dominio y comunicación");
+        }
+        this.dominio = dominio; 
+        this.comunicacionPartida = comunicacionPartida;
+        comunicacionPartida.conectarModelo(this);
+    }
 
     @Override
     public List<Carta> getCartasTabla(Jugador jugador) {
@@ -49,10 +65,6 @@ public class ModeloPartida implements IModelo {
         throw new UnsupportedOperationException("Not supported yet."); // Generated from nbfs://nbhost/SystemFileSystem/Templates/Classes/Code/GeneratedMethodBody
     }
 
-    @Override
-    public boolean isIniciada() {
-        throw new UnsupportedOperationException("Not supported yet."); // Generated from nbfs://nbhost/SystemFileSystem/Templates/Classes/Code/GeneratedMethodBody
-    }
 
     @Override
     public boolean hayCartas() {
