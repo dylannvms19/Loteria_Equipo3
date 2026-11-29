@@ -9,5 +9,17 @@ package Griton;
  * @author josma
  */
 public interface IGriton {
+
+    void iniciar();
+
+    void detener();
+
+    void siguiente();
+
+    boolean isAutomatico();
+
+    void cambiarIntervalo(int milisegundos);
+
+    int getIntervalo();
     
 }

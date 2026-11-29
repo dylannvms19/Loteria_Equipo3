@@ -1,60 +1,27 @@
-/*
- * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
- * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
- */
 package Comunicacion;
 
-/**
- *
- * @author ori
- */
 import DTOS.PartidaDTO;
+import Griton.IGriton;
 import MVC_JugarPartida.ModeloPartida;
 import Mensajeria.IConsultaMensaje;
 import Mensajeria.IMensajeria;
 import Mensajeria.IReceptorMensaje;
-import java.awt.event.ActionEvent;
-import java.awt.event.ActionListener;
 import javax.swing.SwingUtilities;
 import javax.swing.Timer;
 
-/**
- * Enlace entre el MVC de la partida y el módulo de Mensajería. - Implementa
- * IReceptorMensaje para escuchar cuando llegan actualizaciones de la red. - Usa
- * IMensajeria para publicar el estado local (PartidaDTO) hacia los demás
- * jugadores. - Controla el temporizador local para jalar cartas en modo
- * automático.
- */
+/** Conecta al modelo con Mensajería y delega el ritmo de las cartas al Gritón. */
 public class ComunicacionPartida implements IReceptorMensaje {
 
+    private final IMensajeria mensajeria;
     private ModeloPartida modelo;
-    private Timer temporizador;
-    private IMensajeria mensajeria;
+    private IGriton griton;
+    private Timer espera;
+    private boolean cerrada;
 
-    /**
-     * Constructor principal con inyección de dependencias. Suscribe
-     * automáticamente este enlace como observador de Mensajería.
-     */
     public ComunicacionPartida(IMensajeria mensajeria) {
         this.mensajeria = mensajeria;
-        if (this.mensajeria != null) {
-            this.mensajeria.attach(this);
-        }
-
-        this.temporizador = new Timer(3000, new ActionListener() {
-            @Override
-            public void actionPerformed(ActionEvent e) {
-                if (modelo != null) {
-                    modelo.jalarCarta();
-                }
-            }
-        });
     }
 
-    /**
-     * Constructor vacío de respaldo para ejecución local sin red o pruebas
-     * unitarias.
-     */
     public ComunicacionPartida() {
         this(null);
     }
@@ -63,83 +30,118 @@ public class ComunicacionPartida implements IReceptorMensaje {
         this.modelo = modelo;
     }
 
-    /**
-     * Salida del MVC hacia la red: envía el DTO con el estado actual de la
-     * partida a todos los demás pares conectados.
-     */
+    public void conectarGriton(IGriton griton) {
+        this.griton = griton;
+    }
+
+    public void preparar(int idLocal) {
+        mensajeria.attach(this);
+        if (idLocal == 2) {
+            // La foto inicial sin carta avisa que el invitado abrió la demo.
+            espera = new Timer(1000, evento -> modelo.publicarEstado());
+            espera.start();
+            modelo.publicarEstado();
+        }
+    }
+
     public void publicar(PartidaDTO partida) {
-        if (mensajeria != null && partida != null) {
+        if (mensajeria != null) {
             mensajeria.enviar(partida);
         }
     }
 
-    /**
-     * Extrae el PartidaDTO de solo lectura y pasa la actualización al hilo de
-     * Swing para evitar conflictos al refrescar la interfaz gráfica.
-     */
     @Override
     public void update(IConsultaMensaje consulta) {
         if (consulta == null) {
             return;
         }
+        // Capturamos los datos antes de pasar a Swing. Mensajería puede recibir otro sobre.
+        PartidaDTO foto = consulta.getPartida();
+        int remitente = consulta.getRemitente();
+        if (foto != null) {
+            SwingUtilities.invokeLater(() -> recibir(foto, remitente));
+        }
+    }
 
-        PartidaDTO partidaRecibida = consulta.getPartida();
-        if (partidaRecibida == null) {
+    private void recibir(PartidaDTO foto, int remitente) {
+        if (cerrada) {
             return;
         }
-
-        SwingUtilities.invokeLater(new Runnable() {
-            @Override
-            public void run() {
-                if (modelo != null) {
-                    modelo.actualizar(partidaRecibida);
-                    detenerSiFinalizo();
+        if (foto.getCartaActual() == null && !foto.isFinalizada()) {
+            if (griton != null && remitente == 2) {
+                if (!modelo.isIniciada()) {
+                    modelo.iniciarGriton();
+                } else {
+                    // Contesta al aviso de disponibilidad con el estado local del anfitrión.
+                    modelo.publicarEstado();
                 }
             }
-        });
+            return;
+        }
+        modelo.actualizar(foto);
+        if (espera != null) {
+            espera.stop();
+        }
+    }
 
+    public void iniciarGriton() {
+        if (griton != null) {
+            griton.iniciar();
+        }
+    }
+
+    public void siguiente() {
+        if (griton != null) {
+            griton.siguiente();
+        }
     }
 
     public void detenerSiFinalizo() {
-        if (modelo != null && (modelo.isFinalizada() || !modelo.hayCartas())) {
+        if (modelo.isFinalizada() || !modelo.hayCartas()) {
             detener();
         }
     }
 
     public void detener() {
-        temporizador.stop();
+        if (griton != null) {
+            griton.detener();
+        }
     }
 
     public void cambiarAutomatico() {
-        if (temporizador.isRunning()) {
-            detener();
-        } else if (modelo != null && !modelo.isFinalizada() && modelo.hayCartas()) {
-            temporizador.start();
-        }
-        if (modelo != null) {
+        if (griton != null) {
+            if (griton.isAutomatico()) {
+                griton.detener();
+            } else {
+                griton.iniciar();
+            }
             modelo.notificar();
         }
     }
 
     public void cambiarIntervalo(int milisegundos) {
-        if (milisegundos < 1000) {
-            throw new IllegalArgumentException("Intervalo mínimo: 1000 ms.");
-        }
-        temporizador.setDelay(milisegundos);
-        temporizador.setInitialDelay(milisegundos);
-        if (temporizador.isRunning()) {
-            temporizador.restart();
-        }
-        if (modelo != null) {
+        if (griton != null) {
+            griton.cambiarIntervalo(milisegundos);
             modelo.notificar();
         }
     }
 
     public boolean isAutomatico() {
-        return temporizador.isRunning();
+        return griton != null && griton.isAutomatico();
     }
 
     public int getIntervalo() {
-        return temporizador.getDelay();
+        return griton == null ? 3000 : griton.getIntervalo();
+    }
+
+    public void cerrar() {
+        cerrada = true;
+        detener();
+        if (espera != null) {
+            espera.stop();
+        }
+        if (mensajeria != null) {
+            mensajeria.detach(this);
+        }
     }
 }

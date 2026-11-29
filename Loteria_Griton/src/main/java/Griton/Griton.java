@@ -4,6 +4,7 @@
  */
 package Griton;
 
+import Dominio.IDominio;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
@@ -29,7 +30,7 @@ public class Griton implements IGriton {
     public void iniciar() {
         
         //Si la partida ya se acabo o el reloj ya se inicio, regresa
-        if (reloj != null || dominio.isFinslizada()) {
+        if (reloj != null || dominio.isFinalizada()) {
             return;
         }
         //Creamos el reloj que estara ejecutando la tarea de andar gritando cartas
@@ -57,7 +58,7 @@ public class Griton implements IGriton {
 
     @Override
     public void siguiente() {
-        if (!dominio.ifFinalizada() && dominio.jalarCarta() != null) {
+        if (!dominio.isFinalizada() && dominio.jalarCarta() != null) {
             anunciarCarta.run();
         }
     }

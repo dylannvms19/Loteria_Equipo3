@@ -39,6 +39,8 @@ public interface IModelo {
     //Metodo para saber si la partida esta finalizada o cancelada
     boolean isFinalizada();
 
+    boolean isIniciada();
+
     //Metodo para saber si es que aún hay cartas en la baraja
     boolean hayCartas();
 
