@@ -1,13 +1,14 @@
 package Dominio;
 
+import DTOS.JugadorDTO;
+import DTOS.JugadorDTO.Premio;
 import DTOS.PartidaDTO;
 import Dominio.Partida.MetodoVictoria;
-import java.io.ByteArrayInputStream;
-import java.io.ByteArrayOutputStream;
-import java.io.ObjectInputStream;
-import java.io.ObjectOutputStream;
+import Mensajeria.Mensaje;
+import Mensajeria.SerializadorMensajes;
 import java.util.List;
 import java.util.Random;
+import java.util.Set;
 
 public final class PruebaJugar {
 
@@ -19,7 +20,8 @@ public final class PruebaJugar {
         reconciliarPremios();
         finalizarConBuenas();
         propagarAbandono();
-        System.out.println("4 pruebas de Jugar pasaron.");
+        incorporarFotoSinRevalidar();
+        System.out.println("5 pruebas de Jugar pasaron.");
     }
 
     private static IDominio partida() {
@@ -90,6 +92,34 @@ public final class PruebaJugar {
         verificar(destino.isFinalizada() && !destino.getJugadores().get(1).isActivo(), "Cierre por abandono");
     }
 
+    private static void incorporarFotoSinRevalidar() throws Exception {
+        IDominio destino = partida();
+        PartidaDTO foto = destino.getEstado();
+        JugadorDTO ana = foto.getJugadores().getFirst();
+        ana.getCasillasMarcadas()[0] = true;
+        ana.setPremios(Set.of(Premio.CENTRO));
+        ana.setPuntaje(30);
+        ana.setConfirmarInicio(true);
+        ana.setActivo(false);
+
+        PartidaDTO remota = copiarPorRed(foto);
+        JugadorDTO recibida = remota.getJugadores().getFirst();
+        verificar(!recibida.isActivo() && recibida.getPremios().equals(Set.of(Premio.CENTRO))
+                && recibida.isConfirmarInicio(), "El serializador conserva los campos del jugador");
+        destino.incorporarEstadoRemoto(remota);
+        destino.incorporarEstadoRemoto(remota);
+        verificar(destino.getCasillasMarcadas(ANA)[0] && destino.getPuntaje(ANA) == 30
+                && destino.getCartasGritadas().isEmpty(), "Aplica la foto sin revalidar ni duplicar puntos");
+
+        recibida.setCartasTabla(List.of());
+        try {
+            destino.incorporarEstadoRemoto(remota);
+            throw new AssertionError("Aceptó un tablero distinto");
+        } catch (IllegalArgumentException esperado) {
+            verificar(destino.getPuntaje(ANA) == 30, "Rechaza el tablero antes de aplicar la foto");
+        }
+    }
+
     private static void marcar(IDominio juego, Jugador jugador, int... posiciones) {
         for (int posicion : posiciones) {
             juego.registrarCartaGritada(juego.getCartasTabla(jugador).get(posicion).getIdCarta());
@@ -98,13 +128,9 @@ public final class PruebaJugar {
     }
 
     private static PartidaDTO copiarPorRed(PartidaDTO foto) throws Exception {
-        ByteArrayOutputStream bytes = new ByteArrayOutputStream();
-        try (ObjectOutputStream salida = new ObjectOutputStream(bytes)) {
-            salida.writeObject(foto);
-        }
-        try (ObjectInputStream entrada = new ObjectInputStream(new ByteArrayInputStream(bytes.toByteArray()))) {
-            return (PartidaDTO) entrada.readObject();
-        }
+        SerializadorMensajes serializador = new SerializadorMensajes();
+        byte[] datos = serializador.serializar(new Mensaje(1, 2, foto));
+        return serializador.deserializar(datos).getPartida();
     }
 
     private static void verificar(boolean condicion, String mensaje) {

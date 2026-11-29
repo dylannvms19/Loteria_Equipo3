@@ -9,6 +9,7 @@ import java.util.Random;
 import java.util.EnumSet;
 import DTOS.CartaDTO;
 import DTOS.JugadorDTO;
+import DTOS.JugadorDTO.Premio;
 import DTOS.PartidaDTO;
 
 /**
@@ -284,13 +285,14 @@ public class FachadaDominio implements IDominio {
         List<JugadorDTO> jugadores = new ArrayList<>();
         for (Jugador jugador : partida.getJugadores()) {
             List<CartaDTO> tabla = getCartasTabla(jugador).stream().map(this::dto).toList();
-            Set<MetodoVictoria> premios = EnumSet.noneOf(MetodoVictoria.class);
+            Set<Premio> premios = EnumSet.noneOf(Premio.class);
             for (MetodoVictoria metodo : MetodoVictoria.values()) {
                 if (partida.getGanadorMetodo(metodo) == jugador) {
-                    premios.add(metodo);
+                    premios.add(Premio.valueOf(metodo.name()));
                 }
             }
-            jugadores.add(new EstadoJugadorDTO(jugador, tabla, getCasillasMarcadas(jugador), premios));
+            jugadores.add(new JugadorDTO(jugador.getIdJugador(), jugador.getNombre(), tabla,
+                    getCasillasMarcadas(jugador), jugador.getPuntuaje(), false, jugador.isActivo(), premios));
         }
         return new PartidaDTO(dto(getCartaActual()), bonche, jugadores, getAviso(), isFinalizada(), hayCartas());
     }
@@ -322,22 +324,20 @@ public class FachadaDominio implements IDominio {
             TarjetaJugador tabla = partida.getTarjetaJugador(jugador);
             boolean[] marcas = otro.getCasillasMarcadas();
             for (int i = 0; i < marcas.length; i++) {
-                // Una foto anterior puede omitir marcas que ya tenemos.
-                if (marcas[i] && partida.getBonche().validaCarta(tabla.obtenerCarta(i))) {
+                // Sumamos las marcas aceptadas por el otro par y conservamos las locales.
+                if (marcas[i]) {
                     tabla.marcarCasilla(i);
                 }
             }
-            if (otro instanceof EstadoJugadorDTO estado) {
-                if (!estado.isActivo()) {
-                    jugador.abandonar();
-                }
-                for (MetodoVictoria premio : estado.getPremios()) {
-                    if (cumplePatron(tabla.getEstadosCasillas(), premio)) {
-                        partida.incorporarPremio(jugador, premio);
-                    }
-                }
+            if (!otro.isActivo()) {
+                jugador.abandonar();
+            }
+            for (Premio premio : otro.getPremios()) {
+                partida.incorporarPremio(jugador, MetodoVictoria.valueOf(premio.name()));
             }
         }
+        // La foto no indica su orden entre pares. Queda pendiente decidir qué carta actual
+        // y qué aviso prevalecen cuando llegan fotos atrasadas o simultáneas.
         if (!isFinalizada() || foto.isFinalizada()) {
             partida.setAviso(foto.getAviso());
         }

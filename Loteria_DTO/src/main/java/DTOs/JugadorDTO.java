@@ -11,8 +11,13 @@ package DTOS;
 import java.io.Serializable;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 
 public class JugadorDTO implements Serializable {
+
+    public enum Premio {
+        CHORRO, CUATRO_ESQUINAS, CENTRO, BUENAS
+    }
 
     private int id;
     private String nombre;
@@ -20,6 +25,8 @@ public class JugadorDTO implements Serializable {
     private boolean[] casillasMarcadas;
     private int puntaje;
     private boolean confirmarInicio;
+    private boolean activo = true;
+    private Set<Premio> premios = Set.of();
 
     public JugadorDTO() {
         this.cartasTabla = new ArrayList<>();
@@ -33,6 +40,13 @@ public class JugadorDTO implements Serializable {
         this.casillasMarcadas = casillasMarcadas;
         this.puntaje = puntaje;
         this.confirmarInicio = confirmarInicio;
+    }
+
+    public JugadorDTO(int id, String nombre, List<CartaDTO> cartasTabla, boolean[] casillasMarcadas,
+            int puntaje, boolean confirmarInicio, boolean activo, Set<Premio> premios) {
+        this(id, nombre, cartasTabla, casillasMarcadas, puntaje, confirmarInicio);
+        this.activo = activo;
+        setPremios(premios);
     }
 
     public int getId() {
@@ -81,5 +95,21 @@ public class JugadorDTO implements Serializable {
 
     public void setConfirmarInicio(boolean confirmarInicio) {
         this.confirmarInicio = confirmarInicio;
+    }
+
+    public boolean isActivo() {
+        return activo;
+    }
+
+    public void setActivo(boolean activo) {
+        this.activo = activo;
+    }
+
+    public Set<Premio> getPremios() {
+        return premios;
+    }
+
+    public void setPremios(Set<Premio> premios) {
+        this.premios = Set.copyOf(premios);
     }
 }
