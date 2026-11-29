@@ -9,5 +9,22 @@ package Griton;
  * @author josma
  */
 public interface IGriton {
+    //Iniciar griton
+    public void iniciar();
+    
+    //Detener griton
+    public void detener();
+    
+    //Siguiente carta
+    public void siguiente();
+    
+    //Cambiar el intervalo de velocidad
+    public void cambiarIntervalo(int ms);
+    
+    //Gritón automatico si o no 
+    public  boolean isAutomatico();
+    
+    //obtener el intervalo actual
+    public int getIntervalo();
     
 }
