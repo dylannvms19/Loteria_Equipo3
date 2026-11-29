@@ -8,15 +8,15 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- *
- * @author Diego
+ * Aqui quedan las cartas que ya salieron. Se consulta el bonche para saber  si el jugador tiene derechp a marcar
+ * @author Ori
  */
 public class Bonche {
 
     private List<Carta> cartasPasadas = new ArrayList<Carta>();
 
     public List<Carta> getCartasPasadas() {
-        return cartasPasadas;
+        return List.copyOf(cartasPasadas);
     }
 
    public void registrarCartaGritada(Carta carta) {

@@ -4,7 +4,6 @@
  */
 package Dominio;
 
-import static Dominio.IDominio.PREFIJO_CARTA;
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.LinkedHashMap;
@@ -106,12 +105,17 @@ public class Partida  {
     }
 
     public void registrarCarta(Carta carta) {
+        if (carta == null || bonche.validaCarta(carta)) {
+            return;
+        }
         cartaActual = carta;
         bonche.registrarCartaGritada(carta);
     }
 
     public void registrarReclamacion(Jugador jugador, MetodoVictoria metodo) {
-        metodosReclamados.put(metodo, jugador);
+        if (metodosReclamados.putIfAbsent(metodo, jugador) != null) {
+            return;
+        }
         jugador.sumarPuntos(getPuntosMetodo(metodo));
         if (metodo == MetodoVictoria.BUENAS) {
             ganador = jugador;
@@ -121,5 +125,37 @@ public class Partida  {
 
     public void cancelarPartida() {
         finalizada = true;
+    }
+
+    public boolean marcarCasilla(Jugador jugador, int posicion) {
+        TarjetaJugador tabla = getTarjetaJugador(jugador);
+        Carta carta = tabla.obtenerCarta(posicion);
+        if (carta == null) {
+            setAviso("Posición de casilla no válida.");
+            return false;
+        }
+        if (!bonche.validaCarta(carta)) {
+            setAviso(jugador.getNombre() + ": esa carta todavía no ha sido gritada.");
+            return false;
+        }
+        if (!tabla.marcarCasilla(posicion)) {
+            setAviso(jugador.getNombre() + ": esa casilla ya estaba marcada.");
+            return false;
+        }
+        setAviso(jugador.getNombre() + " marcó " + carta.getNombre() + ".");
+        return true;
+    }
+
+    void incorporarPremio(Jugador jugador, MetodoVictoria metodo) {
+        Jugador anterior = getGanadorMetodo(metodo);
+        // Si dos pares aceptaron el mismo premio, gana el jugador con el id menor.
+        if (anterior != null) {
+            if (anterior.getIdJugador() <= jugador.getIdJugador()) {
+                return;
+            }
+            anterior.sumarPuntos(-getPuntosMetodo(metodo));
+            metodosReclamados.remove(metodo);
+        }
+        registrarReclamacion(jugador, metodo);
     }
 }

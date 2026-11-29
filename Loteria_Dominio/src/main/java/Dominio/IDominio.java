@@ -4,6 +4,7 @@
  */
 package Dominio;
 
+import DTOS.PartidaDTO;
 import Dominio.Partida.MetodoVictoria;
 import java.util.List;
 
@@ -44,4 +45,8 @@ public interface IDominio {
     boolean isFinalizada();
 
     boolean hayCartas();
+
+    PartidaDTO getEstado();
+
+    void incorporarEstadoRemoto(PartidaDTO foto);
 }

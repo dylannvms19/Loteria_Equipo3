@@ -9,8 +9,10 @@ import java.util.Collections;
 import java.util.List;
 
 /**
+ * Aqui quedan las cartas que todavia se pueden gritar. Al jalar una pues deja
+ * de estar disponible
  *
- * @author Diego
+ * @author Ori
  */
 public class Baraja {
 
@@ -18,9 +20,13 @@ public class Baraja {
     private List<Carta> catalogo;
 
     public Baraja(List<Carta> cartas) {
+        this(cartas, new java.util.Random());
+    }
+
+    Baraja(List<Carta> cartas, java.util.Random azar) {
         this.catalogo = new ArrayList<Carta>(cartas);
         this.cartas = new ArrayList<Carta>(cartas);
-        Collections.shuffle(this.cartas);
+        Collections.shuffle(this.cartas, azar);
     }
 
     public Carta extraerCarta() {
@@ -42,10 +48,12 @@ public class Baraja {
         }
         return null;
     }
-    
-       public Carta retirarCarta(int idCarta) {
+
+    public Carta retirarCarta(int idCarta) {
         for (int i = 0; i < cartas.size(); i++) {
-            if (cartas.get(i).getIdCarta() == idCarta) return cartas.remove(i);
+            if (cartas.get(i).getIdCarta() == idCarta) {
+                return cartas.remove(i);
+            }
         }
         return null;
     }

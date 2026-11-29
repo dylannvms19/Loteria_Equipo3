@@ -8,7 +8,7 @@ import java.io.Serializable;
 
 /**
  *
- * @author MrGam
+ * @author  MrGam
  */
 public class CartaDTO implements Serializable {
     private int id;
