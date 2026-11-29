@@ -16,5 +16,6 @@
         <module>Loteria_Mensajeria</module>
         <module>Loteria_Ensamblador</module>
         <module>Loteria_MVC</module>
+        <module>Loteria_Griton</module>
     </modules>
 </project>
