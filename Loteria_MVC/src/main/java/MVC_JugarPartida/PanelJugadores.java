@@ -3,7 +3,8 @@
  * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
  */
 package MVC_JugarPartida;
-import Dominio.*;
+import DTOS.JugadorDTO;
+import DTOS.CartaDTO;
 import java.awt.*;
 import java.util.List;
 import javax.swing.*;
@@ -18,16 +19,16 @@ public class PanelJugadores extends JPanel{
         setBorder(BorderFactory.createTitledBorder("Otros jugadores — tableros de solo lectura"));
     }
 
-    public void mostrarJugadores(List<ResumenJugador> jugadores) {
+    public void mostrarJugadores(List<JugadorDTO> jugadores) {
         removeAll();
-        for (ResumenJugador jugador : jugadores) {
+        for (JugadorDTO jugador : jugadores) {
             JPanel resumen = new JPanel(new BorderLayout(6, 2));
             resumen.add(new JLabel(jugador.getNombre() + " | " + jugador.getPuntaje() + " puntos" + (jugador.isActivo() ? "" : " (salió)")), BorderLayout.NORTH);
             JPanel miniatura = new JPanel(new GridLayout(4, 4, 2, 2));
-            List<Carta> cartas = jugador.getCartasTabla();
+            List<CartaDTO> cartas = jugador.getCartasTabla();
             boolean[] marcas = jugador.getCasillasMarcadas();
             for (int i = 0; i < cartas.size(); i++) {
-                JLabel casilla = new JLabel(String.valueOf(cartas.get(i).getNumero()), SwingConstants.CENTER);
+                JLabel casilla = new JLabel(String.valueOf(cartas.get(i).getId()), SwingConstants.CENTER);
                 casilla.setOpaque(true);
                 casilla.setBackground(marcas[i] ? new Color(183, 220, 178) : new Color(255, 248, 221));
                 casilla.setBorder(BorderFactory.createLineBorder(Color.GRAY));

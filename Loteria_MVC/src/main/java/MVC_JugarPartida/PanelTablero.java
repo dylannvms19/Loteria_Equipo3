@@ -3,7 +3,7 @@
  * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
  */
 package MVC_JugarPartida;
-import Dominio.Carta;
+import DTOS.CartaDTO;
 import java.util.List;
 import java.awt.*;
 import javax.swing.*;
@@ -27,7 +27,7 @@ public class PanelTablero extends JPanel{
         }
     }
 
-    public void mostrarTablero(List<Carta> cartas, boolean[] marcas) {
+    public void mostrarTablero(List<CartaDTO> cartas, boolean[] marcas) {
         for (int i = 0; i < casillas.length; i++) {
             casillas[i].mostrarCarta(cartas.get(i));
             casillas[i].mostrarMarca(marcas[i]);

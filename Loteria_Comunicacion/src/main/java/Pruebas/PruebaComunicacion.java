@@ -63,7 +63,7 @@ public class PruebaComunicacion {
             verificar("Dispatcher notifica a su IObservadorSalida con el destino",
                     envio != null && Arrays.equals(bytes("segundo"), envio.getDatos())
                     && envio.getIp().equals("10.0.0.6") && envio.getPuerto() == 7001);
-            verificar("Un observador de salida defectuoso no mata al trabajador", llamadas[0] == 2);
+            verificar("Un observador de salida defectuoso permite la siguiente notificación", llamadas[0] == 2);
         } finally { aislado.cerrar(); }
 
         boolean nulo = false;
@@ -176,7 +176,7 @@ public class PruebaComunicacion {
             catch (IllegalArgumentException e) { limite = true; }
             verificar("Se rechazan mensajes mayores al límite", limite);
         } finally {
-            ((Dispatcher) salidaA).cerrar(); ((Dispatcher) salidaB).cerrar();
+            salidaA.cerrar(); salidaB.cerrar();
             servidorA.cerrar();
             if (servidorB != null) { servidorB.cerrar(); }
         }
@@ -184,7 +184,7 @@ public class PruebaComunicacion {
         try { salidaA.enviar(bytes("tarde"), "127.0.0.1", puertoA); }
         catch (IllegalStateException e) { cerrado = true; }
         verificar("No se encola después del cierre", cerrado);
-        servidorA.cerrar(); ((Dispatcher) salidaA).cerrar();
+        servidorA.cerrar(); salidaA.cerrar();
         ServidorTCP nuevo = new ServidorTCP(puertoA, new Receptor());
         try { nuevo.iniciar(); verificar("El cierre libera el puerto", true); }
         finally { nuevo.cerrar(); }

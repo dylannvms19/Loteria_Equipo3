@@ -2,34 +2,42 @@ package MVC_JugarPartida;
 
 import Comunicacion.ComunicacionPartida;
 import DTOS.PartidaDTO;
-import Dominio.Carta;
+import Griton.ReceptorCarta;
+import DTOS.CartaDTO;
+import Dominio.CartaNoGritadaException;
 import Dominio.IDominio;
-import Dominio.Jugador;
-import Dominio.Partida.MetodoVictoria;
-import Dominio.ResumenJugador;
+import DTOS.JugadorDTO.Premio;
+import DTOS.JugadorDTO;
 import java.util.ArrayList;
 import java.util.List;
 
 /** Coordina el dominio, las vistas y el enlace de red en el hilo de Swing. */
-public class ModeloPartida implements IModelo {
+public class ModeloPartida implements IModelo, ReceptorCarta {
 
     private final IDominio dominio;
     private final ComunicacionPartida comunicacion;
     private final List<IVista> observadores = new ArrayList<>();
-    private int idLocal;
+    private final int idLocal;
+    private PartidaDTO estado;
+    private String avisoLocal;
+    private JugadorDTO local;
+    private boolean automatico;
+    private int intervalo;
     private boolean iniciada = true;
 
-    public ModeloPartida(IDominio dominio, ComunicacionPartida comunicacion) {
+    public ModeloPartida(IDominio dominio, ComunicacionPartida comunicacion, int idLocal) {
         if (dominio == null || comunicacion == null) {
             throw new IllegalArgumentException("El modelo necesita dominio y comunicación.");
         }
         this.dominio = dominio;
         this.comunicacion = comunicacion;
+        this.idLocal = idLocal;
+        leerEstado();
+        intervalo = comunicacion.getIntervalo();
         comunicacion.conectarModelo(this);
     }
 
-    public void prepararEnRed(int idLocal) {
-        this.idLocal = idLocal;
+    public void prepararEnRed() {
         iniciada = false;
     }
 
@@ -42,7 +50,7 @@ public class ModeloPartida implements IModelo {
     }
 
     public void publicarEstado() {
-        comunicacion.publicar(dominio.getEstado());
+        comunicacion.publicar(estado);
     }
 
     /** Refresca las vistas después de incorporar una foto remota a la réplica. */
@@ -51,6 +59,7 @@ public class ModeloPartida implements IModelo {
             return;
         }
         dominio.incorporarEstadoRemoto(foto);
+        leerEstado();
         iniciada = true;
         // La vista consulta la réplica ya actualizada. Una foto recibida no se publica de nuevo.
         notificar();
@@ -58,11 +67,14 @@ public class ModeloPartida implements IModelo {
 
     public void notificar() {
         comunicacion.detenerSiFinalizo();
+        automatico = comunicacion.isAutomatico();
+        intervalo = comunicacion.getIntervalo();
         for (IVista vista : List.copyOf(observadores)) {
             vista.update(this);
         }
     }
 
+    @Override
     public void cartaGritada() {
         terminarAccion(true);
     }
@@ -73,40 +85,47 @@ public class ModeloPartida implements IModelo {
         }
     }
 
-    public void marcarCasilla(Jugador jugador, int posicion) {
-        if (puedeJugar(jugador)) {
-            terminarAccion(dominio.marcarCasilla(jugador, posicion));
-        }
-    }
-
-    public void reclamarPremio(Jugador jugador, MetodoVictoria metodo) {
-        if (puedeJugar(jugador)) {
-            terminarAccion(dominio.reclamarPremio(jugador, metodo));
-        }
-    }
-
-    public void abandonarPartida(Jugador jugador) {
-        if (puedeJugar(jugador)) {
-            boolean activo = dominio.getJugadores().stream()
-                    .anyMatch(item -> item.getIdJugador() == jugador.getIdJugador() && item.isActivo());
-            if (activo) {
-                dominio.abandonarPartida(jugador);
-                terminarAccion(true);
+    public void marcarCasilla(int posicion) {
+        if (puedeJugar()) {
+            try {
+                terminarAccion(dominio.marcarCasilla(idLocal, posicion));
+            } catch (CartaNoGritadaException e) {
+                avisoLocal = e.getMessage();
+                notificar();
             }
         }
     }
 
-    private boolean puedeJugar(Jugador jugador) {
-        return iniciada && !isFinalizada() && jugador != null
-                && (idLocal == 0 || jugador.getIdJugador() == idLocal);
+    public void reclamarPremio(Premio metodo) {
+        if (puedeJugar()) {
+            terminarAccion(dominio.reclamarPremio(idLocal, metodo));
+        }
+    }
+
+    public void abandonarPartida() {
+        if (puedeJugar()) {
+            terminarAccion(dominio.abandonarPartida(idLocal));
+        }
+    }
+
+    private boolean puedeJugar() {
+        return iniciada && !isFinalizada() && local.isActivo();
+    }
+
+    private void leerEstado() {
+        estado = dominio.getEstado();
+        avisoLocal = null;
+        local = estado.getJugadores().stream().filter(j -> j.getId() == idLocal)
+                .findFirst().orElseThrow(() -> new IllegalArgumentException("Jugador local desconocido."));
     }
 
     private boolean puedeControlarGriton() {
-        return idLocal == 0 || idLocal == 1;
+        return idLocal == 1;
     }
 
     private void terminarAccion(boolean aceptada) {
-        if (aceptada && idLocal != 0) {
+        leerEstado();
+        if (aceptada) {
             publicarEstado();
         }
         notificar();
@@ -131,52 +150,56 @@ public class ModeloPartida implements IModelo {
         }
     }
 
-    @Override
     public void attach(IVista vista) {
         if (vista != null && !observadores.contains(vista)) {
             observadores.add(vista);
         }
     }
 
-    @Override
     public void detach(IVista vista) {
         observadores.remove(vista);
     }
 
     @Override
-    public List<Carta> getCartasTabla(Jugador jugador) {
-        return dominio.getCartasTabla(jugador);
+    public List<CartaDTO> getCartasTabla() {
+        return copiarCartas(local.getCartasTabla());
     }
 
     @Override
-    public boolean[] getCasillasMarcadas(Jugador jugador) {
-        return dominio.getCasillasMarcadas(jugador);
+    public boolean[] getCasillasMarcadas() {
+        return local.getCasillasMarcadas().clone();
     }
 
     @Override
-    public Carta getCartaActual() {
-        return dominio.getCartaActual();
+    public CartaDTO getCartaActual() {
+        return copiarCarta(estado.getCartaActual());
     }
 
     @Override
-    public List<Carta> getCartasGritadas() {
-        return dominio.getCartasGritadas();
+    public List<CartaDTO> getCartasGritadas() {
+        return copiarCartas(estado.getCartasGritadas());
     }
 
     @Override
-    public List<ResumenJugador> getJugadores(Jugador jugador) {
-        return dominio.getJugadores().stream()
-                .filter(item -> jugador == null || item.getIdJugador() != jugador.getIdJugador()).toList();
+    public List<JugadorDTO> getJugadores() {
+        return estado.getJugadores().stream()
+                .filter(j -> j.getId() != idLocal)
+                .map(j -> new JugadorDTO(j.getId(), j.getNombre(), copiarCartas(j.getCartasTabla()),
+                        j.getCasillasMarcadas().clone(), j.getPuntaje(), j.isConfirmarInicio(), j.isActivo(), j.getPremios()))
+                .toList();
     }
 
     @Override
-    public int getPuntaje(Jugador jugador) {
-        return dominio.getPuntaje(jugador);
+    public int getPuntaje() {
+        return local.getPuntaje();
     }
 
     @Override
     public String getAviso() {
-        return iniciada ? dominio.getAviso() : "Esperando a que los dos jugadores estén listos...";
+        if (avisoLocal != null) {
+            return avisoLocal;
+        }
+        return iniciada ? estado.getAviso() : "Esperando a que los dos jugadores estén listos...";
     }
 
     @Override
@@ -186,21 +209,34 @@ public class ModeloPartida implements IModelo {
 
     @Override
     public boolean isFinalizada() {
-        return dominio.isFinalizada();
+        return estado.isFinalizada();
     }
 
     @Override
     public boolean hayCartas() {
-        return dominio.hayCartas();
+        return estado.isHayCartas();
     }
 
     @Override
     public boolean isAutomatico() {
-        return comunicacion.isAutomatico();
+        return automatico;
     }
 
     @Override
     public int getIntervalo() {
-        return comunicacion.getIntervalo();
+        return intervalo;
+    }
+
+    @Override
+    public boolean isJugadorActivo() {
+        return local.isActivo();
+    }
+
+    private static List<CartaDTO> copiarCartas(List<CartaDTO> cartas) {
+        return cartas.stream().map(ModeloPartida::copiarCarta).toList();
+    }
+
+    private static CartaDTO copiarCarta(CartaDTO carta) {
+        return carta == null ? null : new CartaDTO(carta.getId(), carta.getNombre(), carta.getImagen());
     }
 }

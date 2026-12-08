@@ -3,7 +3,7 @@
  * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
  */
 package MVC_JugarPartida;
-import Dominio.Carta;
+import DTOS.CartaDTO;
 import java.awt.*;
 import java.util.List;
 import javax.swing.*;
@@ -23,11 +23,11 @@ public class PanelBonche extends JPanel {
         setPreferredSize(new Dimension(190, 180));
     }
 
-    public void mostrarCartas(List<Carta> gritadas) {
+    public void mostrarCartas(List<CartaDTO> gritadas) {
         cartas.clear();
         for (int i = gritadas.size() - 1; i >= 0; i--) {
-            Carta carta = gritadas.get(i);
-            cartas.addElement(carta.getNumero() + " · " + carta.getNombre());
+            CartaDTO carta = gritadas.get(i);
+            cartas.addElement(carta.getId() + " · " + carta.getNombre());
         }
     }
 }

@@ -4,55 +4,36 @@
  */
 package Dominio;
 
+import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Deque;
+import java.util.Random;
 import java.util.Collections;
 import java.util.List;
 
 /**
- * Mantiene las cartas pendientes y permite extraerlas al azar o retirarlas por su ID.
+ * Baraja una sola vez y entrega la carta de la cima en cada extracción.
  * @author Ori
  */
-public class Baraja {
+class Baraja {
 
-    private List<Carta> cartas;
-    private List<Carta> catalogo;
+    private final Deque<Carta> cartas;
 
     public Baraja(List<Carta> cartas) {
-        this(cartas, new java.util.Random());
+        this(cartas, new Random());
     }
 
-    Baraja(List<Carta> cartas, java.util.Random azar) {
-        this.catalogo = new ArrayList<Carta>(cartas);
-        this.cartas = new ArrayList<Carta>(cartas);
-        Collections.shuffle(this.cartas, azar);
+    Baraja(List<Carta> cartas, Random azar) {
+        List<Carta> orden = new ArrayList<>(cartas);
+        Collections.shuffle(orden, azar);
+        this.cartas = new ArrayDeque<>(orden);
     }
 
     public Carta extraerCarta() {
-        if (cartas.isEmpty()) {
-            return null;
-        }
-        return cartas.remove(0);
+        return cartas.pollFirst();
     }
 
-    public boolean hayCartas() {
+    boolean hayCartas() {
         return !cartas.isEmpty();
-    }
-
-    public Carta buscarCarta(int idCarta) {
-        for (Carta c : catalogo) {
-            if (c.getIdCarta() == idCarta) {
-                return c;
-            }
-        }
-        return null;
-    }
-
-    public Carta retirarCarta(int idCarta) {
-        for (int i = 0; i < cartas.size(); i++) {
-            if (cartas.get(i).getIdCarta() == idCarta) {
-                return cartas.remove(i);
-            }
-        }
-        return null;
     }
 }

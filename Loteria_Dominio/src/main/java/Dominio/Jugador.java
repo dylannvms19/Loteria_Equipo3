@@ -8,7 +8,17 @@ package Dominio;
  * Mantiene el nombre, el puntaje y el estado activo de un jugador durante la partida.
  * @author Diego
  */
-public class Jugador {
+class Jugador {
+
+    private TarjetaJugador tarjeta;
+
+    void asignarTarjeta(TarjetaJugador tarjeta) {
+        this.tarjeta = tarjeta;
+    }
+
+    TarjetaJugador getTarjeta() {
+        return tarjeta;
+    }
 
     private int idJugador;
     private String nombre;

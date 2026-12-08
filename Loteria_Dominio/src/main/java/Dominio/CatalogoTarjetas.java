@@ -13,7 +13,7 @@ import java.util.Random;
  * Armamos las mismas tablas en ambos pares para que las marcas coincidan al jugar por red
  * @author Ori
  */
-public class CatalogoTarjetas {
+class CatalogoTarjetas {
     private final List<Tarjeta> tarjetas= new ArrayList<>();
     
     public CatalogoTarjetas (List<Carta> catalogo){

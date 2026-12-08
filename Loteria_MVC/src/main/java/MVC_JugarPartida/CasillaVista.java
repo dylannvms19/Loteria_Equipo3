@@ -4,7 +4,7 @@
  */
 package MVC_JugarPartida;
 
-import Dominio.Carta;
+import DTOS.CartaDTO;
 import java.awt.*;
 import java.awt.event.*;
 import javax.swing.*;
@@ -36,8 +36,8 @@ public class CasillaVista extends JButton {
         tablero.seleccionarCasilla(posicion);
     }
 
-    public void mostrarCarta(Carta carta) {
-        setText("<html><center><b>" + carta.getNumero() + "</b><br>" + carta.getNombre() + "</center></html>");
+    public void mostrarCarta(CartaDTO carta) {
+        setText("<html><center><b>" + carta.getId() + "</b><br>" + carta.getNombre() + "</center></html>");
         setToolTipText(carta.getNombre());
     }
 

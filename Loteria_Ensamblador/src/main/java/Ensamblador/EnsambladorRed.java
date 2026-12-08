@@ -9,7 +9,7 @@ import Comunicacion.*;
 /** Crea y conecta las instancias. No transporta ni interpreta mensajes. */
 public class EnsambladorRed implements AutoCloseable {
     private final int idLocal;
-    private final Dispatcher dispatcher;
+    private final IDispatcher dispatcher;
     private final Receptor receptor;
     private final ServidorTCP servidor;
     private final Mensajeria mensajeria;

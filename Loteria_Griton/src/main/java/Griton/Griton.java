@@ -17,13 +17,13 @@ import javax.swing.SwingUtilities;
 public class Griton implements IGriton {
 
     private final IDominio dominio;
-    private final Runnable anunciarCarta;
+    private final ReceptorCarta receptor;
     private ScheduledExecutorService reloj;
     private int intervalo = 3000;
 
-    public Griton(IDominio dominio, Runnable anunciarCarta) {
+    public Griton(IDominio dominio, ReceptorCarta receptor) {
         this.dominio = dominio;
-        this.anunciarCarta = anunciarCarta;
+        this.receptor = receptor;
     }
 
     @Override
@@ -59,7 +59,7 @@ public class Griton implements IGriton {
     @Override
     public void siguiente() {
         if (!dominio.isFinalizada() && dominio.jalarCarta() != null) {
-            anunciarCarta.run();
+            receptor.cartaGritada();
         }
     }
 

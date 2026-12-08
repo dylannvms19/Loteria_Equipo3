@@ -6,7 +6,9 @@ package Dominio;
 
 import java.util.ArrayList;
 import java.util.EnumMap;
-import java.util.LinkedHashMap;
+import DTOS.JugadorDTO.Premio;
+import java.util.HashSet;
+import java.util.Set;
 import java.util.List;
 import java.util.Map;
 
@@ -14,21 +16,15 @@ import java.util.Map;
  * Mantiene los tableros, la baraja, el bonche y el ganador de cada método de victoria.
  * @author Diego
  */
-public class Partida  {
+class Partida {
 
-    public enum MetodoVictoria {
-        CHORRO, CUATRO_ESQUINAS, CENTRO, BUENAS
-    }
-
-    private List<Jugador> jugadores;
-    private Map<Integer, TarjetaJugador> tarjetas = new LinkedHashMap<Integer, TarjetaJugador>();
-    private Map<MetodoVictoria, Jugador> metodosReclamados = new EnumMap<MetodoVictoria, Jugador>(MetodoVictoria.class);
-    private Map<MetodoVictoria, Integer> puntosPorMetodo = new EnumMap<MetodoVictoria, Integer>(MetodoVictoria.class);
-    private Baraja baraja;
-    private Bonche bonche = new Bonche();
+    private final List<Jugador> jugadores;
+    private final Map<Premio, Jugador> metodosReclamados = new EnumMap<>(Premio.class);
+    private final Baraja baraja;
+    private final Bonche bonche = new Bonche();
+    private boolean quedanCartasRemotas = true;
     private Carta cartaActual;
     private boolean finalizada;
-    private Jugador ganador;
     private String aviso = "Partida preparada. Esperando una carta.";
 
     public Partida(List<Jugador> jugadores, List<Tarjeta> tablas, Baraja baraja) {
@@ -37,18 +33,14 @@ public class Partida  {
         }
         this.jugadores = new ArrayList<Jugador>(jugadores);
         this.baraja = baraja;
+        Set<Integer> ids = new HashSet<>();
         for (int i = 0; i < jugadores.size(); i++) {
             int id = jugadores.get(i).getIdJugador();
-            if (tarjetas.containsKey(id)) {
+            if (!ids.add(id)) {
                 throw new IllegalArgumentException("Id de jugador repetido.");
             }
-            tarjetas.put(id, new TarjetaJugador(tablas.get(i), new boolean[16]));
+            jugadores.get(i).asignarTarjeta(new TarjetaJugador(tablas.get(i), new boolean[16]));
         }
-        // Valores de prueba; el enunciado permite configurarlos, pero no fija cantidades.
-        puntosPorMetodo.put(MetodoVictoria.CHORRO, 10);
-        puntosPorMetodo.put(MetodoVictoria.CUATRO_ESQUINAS, 20);
-        puntosPorMetodo.put(MetodoVictoria.CENTRO, 30);
-        puntosPorMetodo.put(MetodoVictoria.BUENAS, 100);
     }
 
     public List<Jugador> getJugadores() {
@@ -65,11 +57,11 @@ public class Partida  {
     }
 
     public TarjetaJugador getTarjetaJugador(Jugador jugador) {
-        return tarjetas.get(jugador.getIdJugador());
+        return jugador.getTarjeta();
     }
 
-    public Baraja getBaraja() {
-        return baraja;
+    boolean hayCartas() {
+        return baraja != null ? baraja.hayCartas() : quedanCartasRemotas;
     }
 
     public Bonche getBonche() {
@@ -85,7 +77,7 @@ public class Partida  {
     }
 
     public Jugador getGanador() {
-        return ganador;
+        return getGanadorMetodo(Premio.BUENAS);
     }
 
     public String getAviso() {
@@ -96,15 +88,28 @@ public class Partida  {
         this.aviso = aviso;
     }
 
-    public Jugador getGanadorMetodo(MetodoVictoria metodo) {
+    public Jugador getGanadorMetodo(Premio metodo) {
         return metodosReclamados.get(metodo);
     }
 
-    public int getPuntosMetodo(MetodoVictoria metodo) {
-        return puntosPorMetodo.get(metodo);
+    // Un solo anfitrión canta: cada historial nuevo extiende al anterior.
+    boolean incorporarCanto(List<Carta> historial, boolean quedanCartas) {
+        List<Carta> conocidas = bonche.getCartasPasadas();
+        if (baraja != null) {
+            return conocidas.equals(historial);
+        }
+        int recibidas = conocidas.size();
+        if (historial.size() < recibidas || !historial.subList(0, recibidas).equals(conocidas)) {
+            return false;
+        }
+        for (Carta nueva : historial.subList(recibidas, historial.size())) {
+            registrarCarta(nueva);
+        }
+        quedanCartasRemotas = quedanCartasRemotas && quedanCartas;
+        return true;
     }
 
-    public void registrarCarta(Carta carta) {
+    private void registrarCarta(Carta carta) {
         if (carta == null || bonche.validaCarta(carta)) {
             return;
         }
@@ -112,13 +117,12 @@ public class Partida  {
         bonche.registrarCartaGritada(carta);
     }
 
-    public void registrarReclamacion(Jugador jugador, MetodoVictoria metodo) {
+    public void registrarReclamacion(Jugador jugador, Premio metodo) {
         if (metodosReclamados.putIfAbsent(metodo, jugador) != null) {
             return;
         }
-        jugador.sumarPuntos(getPuntosMetodo(metodo));
-        if (metodo == MetodoVictoria.BUENAS) {
-            ganador = jugador;
+        jugador.sumarPuntos(Puntaje.porMetodo(metodo));
+        if (metodo == Premio.BUENAS) {
             finalizada = true;
         }
     }
@@ -127,7 +131,7 @@ public class Partida  {
         finalizada = true;
     }
 
-    public boolean marcarCasilla(Jugador jugador, int posicion) {
+    private boolean marcarCasilla(Jugador jugador, int posicion) throws CartaNoGritadaException {
         TarjetaJugador tabla = getTarjetaJugador(jugador);
         Carta carta = tabla.obtenerCarta(posicion);
         if (carta == null) {
@@ -135,8 +139,7 @@ public class Partida  {
             return false;
         }
         if (!bonche.validaCarta(carta)) {
-            setAviso(jugador.getNombre() + ": esa carta todavía no ha sido gritada.");
-            return false;
+            throw new CartaNoGritadaException(jugador.getNombre() + ": esa carta todavía no ha sido gritada.");
         }
         if (!tabla.marcarCasilla(posicion)) {
             setAviso(jugador.getNombre() + ": esa casilla ya estaba marcada.");
@@ -146,16 +149,144 @@ public class Partida  {
         return true;
     }
 
-    void incorporarPremio(Jugador jugador, MetodoVictoria metodo) {
+    void incorporarPremio(Jugador jugador, Premio metodo) {
         Jugador anterior = getGanadorMetodo(metodo);
         // Si dos pares aceptaron el mismo premio, gana el jugador con el id menor.
         if (anterior != null) {
             if (anterior.getIdJugador() <= jugador.getIdJugador()) {
                 return;
             }
-            anterior.sumarPuntos(-getPuntosMetodo(metodo));
+            anterior.sumarPuntos(-Puntaje.porMetodo(metodo));
             metodosReclamados.remove(metodo);
         }
         registrarReclamacion(jugador, metodo);
+    }
+
+    private Jugador jugadorValido(int idJugador) {
+        Jugador j = buscarJugador(idJugador);
+        return j != null && j.isActivo() ? j : null;
+    }
+
+    Carta jalarCarta() {
+        if (baraja == null || isFinalizada()) {
+            return null;
+        }
+        Carta carta = baraja.extraerCarta();
+        if (carta != null) {
+            registrarCarta(carta);
+            setAviso("Carta gritada: " + carta.getNombre());
+        }
+        if (!baraja.hayCartas()) {
+            cancelarPartida();
+            setAviso("Se acabó el mazo.");
+        }
+        return carta;
+    }
+
+    boolean marcarCasilla(int idJugador, int posicion) throws CartaNoGritadaException {
+        if (isFinalizada()) {
+            return false;
+        }
+        Jugador j = jugadorValido(idJugador);
+        if (j == null) {
+            setAviso("Jugador no disponible.");
+            return false;
+        }
+        return marcarCasilla(j, posicion);
+    }
+
+    boolean reclamarPremio(int idJugador, Premio metodo) {
+        if (isFinalizada()) {
+            return false;
+        }
+        Jugador j = jugadorValido(idJugador);
+        if (j == null || metodo == null) {
+            setAviso("Reclamación no válida.");
+            return false;
+        }
+        Jugador anterior = getGanadorMetodo(metodo);
+        if (anterior != null) {
+            setAviso(nombreMetodo(metodo) + " ya fue reclamado por " + anterior.getNombre() + ".");
+            return false;
+        }
+        boolean[] marcas = getTarjetaJugador(j).getEstadosCasillas();
+        if (!cumplePatron(marcas, metodo)) {
+            setAviso(j.getNombre() + ": todavía no completas " + nombreMetodo(metodo) + ".");
+            return false;
+        }
+        registrarReclamacion(j, metodo);
+        if (metodo == Premio.BUENAS) {
+            setAviso(j.getNombre() + " consiguió Buenas. ¡Partida finalizada!");
+        } else {
+            setAviso(j.getNombre() + " consiguió " + nombreMetodo(metodo) + ": +"
+                    + Puntaje.porMetodo(metodo) + " puntos.");
+        }
+        return true;
+    }
+
+    // Las posiciones van del 0 al 15, por filas. Cada método revisa una figura distinta en esa misma tabla.
+    private boolean cumplePatron(boolean[] m, Premio metodo) {
+        if (metodo == Premio.BUENAS) {
+            for (boolean marcada : m) {
+                if (!marcada) {
+                    return false;
+                }
+            }
+            return true;
+        }
+        if (metodo == Premio.CUATRO_ESQUINAS) {
+            return m[0] && m[3] && m[12] && m[15];
+        }
+        if (metodo == Premio.CENTRO) {
+            return m[5] && m[6] && m[9] && m[10];
+        }
+        for (int i = 0; i < 4; i++) {
+            boolean fila = true;
+            boolean columna = true;
+            for (int k = 0; k < 4; k++) {
+                fila = fila && m[i * 4 + k];
+                columna = columna && m[k * 4 + i];
+            }
+            if (fila || columna) {
+                return true;
+            }
+        }
+        return (m[0] && m[5] && m[10] && m[15]) || (m[3] && m[6] && m[9] && m[12]);
+    }
+
+    private String nombreMetodo(Premio metodo) {
+        if (metodo == Premio.CUATRO_ESQUINAS) {
+            return "Cuatro esquinas";
+        }
+        if (metodo == Premio.CHORRO) {
+            return "Chorro";
+        }
+        if (metodo == Premio.CENTRO) {
+            return "Centro";
+        }
+        return "Buenas";
+    }
+
+    boolean abandonarPartida(int idJugador) {
+        if (isFinalizada()) {
+            return false;
+        }
+        Jugador j = jugadorValido(idJugador);
+        if (j == null) {
+            return false;
+        }
+        j.abandonar();
+        int activos = 0;
+        for (Jugador item : getJugadores()) {
+            if (item.isActivo()) {
+                activos++;
+            }
+        }
+        setAviso(j.getNombre() + " abandonó la partida.");
+        if (activos < 2) {
+            cancelarPartida();
+            setAviso("Partida cancelada: quedan menos de dos jugadores.");
+        }
+        return true;
     }
 }

@@ -1,56 +1,28 @@
-/*
- * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
- * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Interface.java to edit this template
- */
 package Dominio;
 
+import DTOS.CartaDTO;
+import DTOS.JugadorDTO.Premio;
 import DTOS.PartidaDTO;
-import Dominio.Partida.MetodoVictoria;
 import java.util.List;
 
-/**
- * Define las jugadas locales y el intercambio de estado público de la partida.
- * @author Diego
- */
 public interface IDominio {
+    record Participante(int id, String nombre) { }
 
-    String PREFIJO_CARTA = "CARTA:";
+    static IDominio crear(List<Participante> participantes) {
+        return crear(participantes, false);
+    }
 
-    Carta jalarCarta();
+    static IDominio crear(List<Participante> participantes, boolean anfitrion) {
+        List<Jugador> jugadores = participantes.stream()
+                .map(p -> new Jugador(p.id(), p.nombre(), 0)).toList();
+        return new FachadaDominio(jugadores, anfitrion, new java.util.Random());
+    }
 
-    void registrarCartaGritada(int idCarta);
-
-    void aplicarMensaje(String mensaje);
-
-    /** Acepta una marca nueva si la posición es válida y su carta ya salió. */
-    boolean marcarCasilla(Jugador jugador, int posicion);
-
-    /** Registra el premio si el jugador completa el patrón y el método sigue disponible. */
-    boolean reclamarPremio(Jugador jugador, MetodoVictoria metodo);
-
-    void abandonarPartida(Jugador jugador);
-
-    List<Carta> getCartasTabla(Jugador jugador);
-
-    boolean[] getCasillasMarcadas(Jugador jugador);
-
-    Carta getCartaActual();
-
-    List<Carta> getCartasGritadas();
-
-    List<ResumenJugador> getJugadores();
-
-    int getPuntaje(Jugador jugador);
-
-    String getAviso();
-
+    CartaDTO jalarCarta();
+    boolean marcarCasilla(int idJugador, int posicion) throws CartaNoGritadaException;
+    boolean reclamarPremio(int idJugador, Premio metodo);
+    boolean abandonarPartida(int idJugador);
     boolean isFinalizada();
-
-    boolean hayCartas();
-
-    /** Prepara una foto pública para publicar después de una jugada local. */
     PartidaDTO getEstado();
-
-    /** Incorpora una foto de los mismos tableros sin repetir cartas ni premios. */
     void incorporarEstadoRemoto(PartidaDTO foto);
 }

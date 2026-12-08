@@ -8,4 +8,6 @@ package Comunicacion;
  */
 public interface IObservadorSalida {
     void update(Envio envio);
+
+    default void cerrar() { }
 }

@@ -8,7 +8,7 @@ package Dominio;
  * Asocia un tablero con sus marcas. Solo permite marcar una vez cada posición válida.
  * @author Diego
  */
-public class TarjetaJugador {
+class TarjetaJugador {
 
     private Tarjeta tarjeta;
     private boolean[] estadosCasillas;
@@ -31,6 +31,10 @@ public class TarjetaJugador {
         }
         estadosCasillas[posicion] = true;
         return true;
+    }
+
+    java.util.List<Carta> getCartas() {
+        return tarjeta.getCartas();
     }
 
     public Carta obtenerCarta(int posicion) {

@@ -18,7 +18,7 @@ public class Mensajeria implements IMensajeria, IReceptorExterno, IConsultaMensa
     private List<IReceptorMensaje> observadores;
     private int idLocal;
     private Mensaje mensajeRecibido;
-    private int siguienteId;
+    private final java.util.concurrent.atomic.AtomicInteger siguienteId = new java.util.concurrent.atomic.AtomicInteger(1);
 
     public Mensajeria(int idLocal, IDispatcher dispatcher,
             IDirectorioPares directorio, SerializadorMensajes serializador) {
@@ -27,7 +27,6 @@ public class Mensajeria implements IMensajeria, IReceptorExterno, IConsultaMensa
         this.directorio = directorio;
         this.serializador = serializador;
         this.observadores = new ArrayList<>();
-        this.siguienteId = 1;
     }
 
     /**
@@ -41,7 +40,8 @@ public class Mensajeria implements IMensajeria, IReceptorExterno, IConsultaMensa
         if (partida == null) {
             throw new IllegalArgumentException("La partida no puede ser nula.");
         }
-        Mensaje mensaje = new Mensaje(siguienteId++, idLocal, partida);
+        List<DireccionPar> destinos = resolverDestinos();
+        Mensaje mensaje = new Mensaje(siguienteId.getAndIncrement(), idLocal, partida);
         byte[] datos;
         try {
             datos = serializador.serializar(mensaje);
@@ -49,7 +49,7 @@ public class Mensajeria implements IMensajeria, IReceptorExterno, IConsultaMensa
             throw new IllegalArgumentException("No se pudo serializar el mensaje.", e);
         }
 
-        for (DireccionPar destino : resolverDestinos()) {
+        for (DireccionPar destino : destinos) {
             dispatcher.enviar(datos, destino.ip(), destino.puerto());
         }
     }

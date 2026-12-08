@@ -1,73 +1,66 @@
 package Comunicacion;
 
-import java.io.IOException;
-import java.util.concurrent.BlockingQueue;
-import java.util.concurrent.LinkedBlockingQueue;
+import java.util.ArrayDeque;
+import java.util.Queue;
 
-/**
- * Cola de salida con un único trabajador. El trabajador se inicia en el
- * constructor, retira cada Envio y lo notifica a su IObservadorSalida.
- */
+/** El productor que encuentra la cola libre se encarga de notificar los envíos pendientes. */
 public class Dispatcher implements IDispatcher {
-    private final BlockingQueue<Envio> colaSalida = new LinkedBlockingQueue<Envio>();
+    private final Queue<Envio> colaSalida = new ArrayDeque<>();
     private final IObservadorSalida observadorSalida;
-    private volatile boolean activo;
-    private final Thread hilo;
+    private boolean notificando;
+    private boolean cerrado;
 
     public Dispatcher(IObservadorSalida observadorSalida) {
-        if (observadorSalida == null) { throw new IllegalArgumentException("Falta el observador de salida."); }
+        if (observadorSalida == null) {
+            throw new IllegalArgumentException("Falta el observador de salida.");
+        }
         this.observadorSalida = observadorSalida;
-        this.activo = true;
-        this.hilo = new Thread(new Runnable() {
-            @Override
-            public void run() { trabajar(); }
-        }, "loteria-dispatcher");
-        this.hilo.setDaemon(true);
-        this.hilo.start();
     }
 
-    /** Encola un Envio (una llamada por destinatario). */
     @Override
     public void enviar(byte[] datos, String ip, int puerto) {
-        if (!activo) { throw new IllegalStateException("Dispatcher cerrado."); }
         Envio envio = new Envio(datos, ip, puerto);
-        try { colaSalida.put(envio); }
-        catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-            throw new IllegalStateException("Envío interrumpido.", e);
+        synchronized (colaSalida) {
+            if (cerrado) {
+                throw new IllegalStateException("Dispatcher cerrado.");
+            }
+            colaSalida.add(envio);
+            if (notificando) {
+                return;
+            }
+            notificando = true;
         }
+        notificar();
     }
 
-    private void trabajar() {
-        while (activo) {
-            try { notificar(colaSalida.take()); }
-            catch (InterruptedException e) {
-                Thread.currentThread().interrupt();
-                break;
+    private synchronized void notificar() {
+        while (true) {
+            Envio envio;
+            synchronized (colaSalida) {
+                envio = colaSalida.poll();
+                if (envio == null) {
+                    notificando = false;
+                    return;
+                }
+            }
+            try {
+                observadorSalida.update(envio);
+            } catch (RuntimeException e) {
+                System.err.println("Falló el observador de salida: " + e.getMessage());
             }
         }
     }
 
-    private void notificar(Envio envio) {
-        try { observadorSalida.update(envio); }
-        catch (RuntimeException e) {
-            System.err.println("Falló el observador de salida: " + e.getMessage());
-        }
-    }
-
-    /** No está en el diagrama: espera hasta 2.5 s lo encolado y detiene al trabajador. */
+    @Override
     public void cerrar() {
-        long fin = System.nanoTime() + 2500000000L;
-        while (hilo.isAlive() && !colaSalida.isEmpty() && System.nanoTime() < fin) {
-            try { Thread.sleep(20); }
-            catch (InterruptedException e) { Thread.currentThread().interrupt(); break; }
+        synchronized (colaSalida) {
+            if (cerrado) {
+                return;
+            }
+            cerrado = true;
         }
-        activo = false;
-        hilo.interrupt();
-        if (hilo != Thread.currentThread()) {
-            try { hilo.join(2500); }
-            catch (InterruptedException e) { Thread.currentThread().interrupt(); }
-        }
+        // Completa las notificaciones aceptadas antes de apagar el cliente en este hilo.
+        notificar();
+        observadorSalida.cerrar();
     }
 }
-
