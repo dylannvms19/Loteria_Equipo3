@@ -5,7 +5,7 @@
 package Directorio;
 
 /**
- * Dirección de un par de la red: id del nodo/jugador, ip y puerto de escucha.
+ * Dirección de un par de la red: id estable del nodo, ip y puerto de escucha.
  * Formato de texto: {@code id@ip:puerto}, por ejemplo {@code 2@192.168.1.20:6002}.
  *
  * @author Dylan

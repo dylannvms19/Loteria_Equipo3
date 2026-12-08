@@ -1,12 +1,11 @@
 package com.mycompany.loteria_equipo3;
 import Comunicacion.ComunicacionPartida;
-import Dominio.*;
+import Dominio.IDominio;
 import Griton.Griton;
 import MVC_JugarPartida.ControlPartida;
 import MVC_JugarPartida.ModeloPartida;
 import MVC_JugarPartida.VistaPartida;
 import java.awt.*;
-import java.util.ArrayList;
 import java.util.List;
 import javax.swing.SwingUtilities;
 
@@ -23,18 +22,27 @@ public class Loteria_Equipo3 {
     }
 
     private static void iniciar() {
-        List<Jugador> jugadores = new ArrayList<Jugador>();
-        jugadores.add(new Jugador(1, "Jugador 1", 0));
-        jugadores.add(new Jugador(2, "Jugador 2", 0));
-        IDominio dominio = new FachadaDominio(jugadores);
-        ComunicacionPartida comunicacion = new ComunicacionPartida();
+        List<IDominio.Participante> participantes = List.of(new IDominio.Participante(1, "Jugador 1"),
+                new IDominio.Participante(2, "Jugador 2"));
+        ModeloPartida[] modelos = new ModeloPartida[2];
         Dimension pantalla = Toolkit.getDefaultToolkit().getScreenSize();
-        ModeloPartida modelo = new ModeloPartida(dominio, comunicacion);
-        comunicacion.conectarGriton(new Griton(dominio, modelo::cartaGritada));
-        ControlPartida control = new ControlPartida(modelo);
-        for (int i = 0; i < jugadores.size(); i++) {
-            Jugador jugador = jugadores.get(i);
-            VistaPartida vista = new VistaPartida(control, jugador, i == 0);
+        for (int i = 0; i < participantes.size(); i++) {
+            int otro = 1 - i;
+            ComunicacionPartida enlace = new ComunicacionPartida() {
+                @Override
+                public void publicar(DTOS.PartidaDTO estado) {
+                    modelos[otro].actualizar(estado);
+                }
+            };
+            var participante = participantes.get(i);
+            boolean esAnfitrion = i == 0;
+            IDominio dominio = IDominio.crear(participantes, esAnfitrion);
+            ModeloPartida modelo = new ModeloPartida(dominio, enlace, participante.id());
+            modelos[i] = modelo;
+            if (esAnfitrion) {
+                enlace.conectarGriton(new Griton(dominio, modelo));
+            }
+            VistaPartida vista = new VistaPartida(new ControlPartida(modelo), participante.nombre(), esAnfitrion);
             modelo.attach(vista);
             modelo.notificar();
             int x = pantalla.width >= 1380 ? i * 680 + 10 : 30 + i * 55;

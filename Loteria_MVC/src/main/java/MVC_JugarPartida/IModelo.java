@@ -4,34 +4,33 @@
  */
 package MVC_JugarPartida;
 
-import Dominio.Carta;
-import Dominio.Jugador;
-import Dominio.ResumenJugador;
+import DTOS.CartaDTO;
+import DTOS.JugadorDTO;
 import java.util.List;
 
 /**
- * Ofrece a la vista consultas de la partida y la suscripción a sus cambios.
+ * Ofrece a la vista consultas de la partida local.
  * @author josma
  */
 public interface IModelo {
 
     //Obtener la tarjeta del jugador
-    List<Carta> getCartasTabla(Jugador jugador);
+    List<CartaDTO> getCartasTabla();
 
     //Obtener las casillas marcadas
-    boolean[] getCasillasMarcadas(Jugador jugador);
+    boolean[] getCasillasMarcadas();
 
     //Obtener la carta actual del baraja 
-    Carta getCartaActual();
+    CartaDTO getCartaActual();
 
     //Obtener las cartas ya gritadas del bonche 
-    List<Carta> getCartasGritadas();
+    List<CartaDTO> getCartasGritadas();
 
     //Obtener el resumen de los jugadores sin el jugador consultante
-    List<ResumenJugador> getJugadores(Jugador jugador);
+    List<JugadorDTO> getJugadores();
 
     //Obtener el puntaje del jugador
-    int getPuntaje(Jugador jugador);
+    int getPuntaje();
 
     /** Mensaje de estado para mostrar en el marcador. */
     String getAviso();
@@ -50,8 +49,5 @@ public interface IModelo {
     // Intervalo del modo automático, en milisegundos. 
     int getIntervalo();
 
-    //dependencias con la Ivista
-    void attach(IVista observador);
-
-    void detach(IVista observador);
+    boolean isJugadorActivo();
 }

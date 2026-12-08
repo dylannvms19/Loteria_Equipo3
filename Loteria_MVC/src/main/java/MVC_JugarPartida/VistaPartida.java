@@ -4,8 +4,7 @@
  */
 package MVC_JugarPartida;
 
-import Dominio.Jugador;
-import Dominio.Partida.MetodoVictoria;
+import DTOS.JugadorDTO.Premio;
 import MVC_JugarPartida.ControlPartida;
 import java.awt.*;
 import java.awt.event.*;
@@ -18,7 +17,6 @@ import javax.swing.*;
 public class VistaPartida extends JFrame implements IVista {
 
     private ControlPartida control;
-    private Jugador jugador;
     private PanelTablero panelTablero;
     private PanelCartaActual panelCartaActual = new PanelCartaActual();
     private PanelBonche panelBonche = new PanelBonche();
@@ -36,21 +34,20 @@ public class VistaPartida extends JFrame implements IVista {
     private boolean enRed;
     private boolean puedeCerrar;
 
-    public VistaPartida(ControlPartida control, Jugador jugador, boolean anfitrion) {
-        this(control, jugador, anfitrion, false);
+    public VistaPartida(ControlPartida control, String nombre, boolean anfitrion) {
+        this(control, nombre, anfitrion, false);
     }
 
-    public VistaPartida(ControlPartida control, Jugador jugador, boolean anfitrion, boolean enRed) {
+    public VistaPartida(ControlPartida control, String nombre, boolean anfitrion, boolean enRed) {
         this.enRed = enRed;
         this.control = control;
-        this.jugador = jugador;
         panelTablero = new PanelTablero(this);
-        setTitle("La Lotería — " + jugador.getNombre());
+        setTitle("La Lotería — " + nombre);
         setDefaultCloseOperation(enRed ? JFrame.DO_NOTHING_ON_CLOSE : JFrame.DISPOSE_ON_CLOSE);
         JPanel contenido = new JPanel(new BorderLayout(8, 8));
         contenido.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
         contenido.setBackground(new Color(245, 230, 197));
-        JLabel titulo = new JLabel("LA LOTERÍA  |  " + jugador.getNombre());
+        JLabel titulo = new JLabel("LA LOTERÍA  |  " + nombre);
         titulo.setFont(new Font("SansSerif", Font.BOLD, 22));
         titulo.setForeground(new Color(158, 48, 48));
         contenido.add(titulo, BorderLayout.NORTH);
@@ -93,25 +90,25 @@ public class VistaPartida extends JFrame implements IVista {
         btnChorro.addActionListener(new ActionListener() {
             @Override
             public void actionPerformed(ActionEvent e) {
-                reclamarPremio(MetodoVictoria.CHORRO);
+                reclamarPremio(Premio.CHORRO);
             }
         });
         btnCuatroEsquinas.addActionListener(new ActionListener() {
             @Override
             public void actionPerformed(ActionEvent e) {
-                reclamarPremio(MetodoVictoria.CUATRO_ESQUINAS);
+                reclamarPremio(Premio.CUATRO_ESQUINAS);
             }
         });
         btnCentro.addActionListener(new ActionListener() {
             @Override
             public void actionPerformed(ActionEvent e) {
-                reclamarPremio(MetodoVictoria.CENTRO);
+                reclamarPremio(Premio.CENTRO);
             }
         });
         btnBuenas.addActionListener(new ActionListener() {
             @Override
             public void actionPerformed(ActionEvent e) {
-                reclamarPremio(MetodoVictoria.BUENAS);
+                reclamarPremio(Premio.BUENAS);
             }
         });
         btnAbandonar.addActionListener(new ActionListener() {
@@ -158,15 +155,15 @@ public class VistaPartida extends JFrame implements IVista {
     }
 
     public void marcarCasilla(int posicion) {
-        control.marcarCasilla(jugador, posicion);
+        control.marcarCasilla(posicion);
     }
 
-    public void reclamarPremio(MetodoVictoria metodo) {
-        control.reclamarPremio(jugador, metodo);
+    public void reclamarPremio(Premio metodo) {
+        control.reclamarPremio(metodo);
     }
 
     public void abandonarPartida() {
-        control.abandonarPartida(jugador);
+        control.abandonarPartida();
         if (!enRed || puedeCerrar) {
             dispose();
         }
@@ -175,11 +172,11 @@ public class VistaPartida extends JFrame implements IVista {
     @Override
     public void update(IModelo modelo) {
         actualizando = true;
-        panelTablero.mostrarTablero(modelo.getCartasTabla(jugador), modelo.getCasillasMarcadas(jugador));
+        panelTablero.mostrarTablero(modelo.getCartasTabla(), modelo.getCasillasMarcadas());
         panelCartaActual.mostrarCarta(modelo.getCartaActual());
         panelBonche.mostrarCartas(modelo.getCartasGritadas());
-        panelJugadores.mostrarJugadores(modelo.getJugadores(jugador));
-        panelMarcador.mostrarPuntaje(modelo.getPuntaje(jugador));
+        panelJugadores.mostrarJugadores(modelo.getJugadores());
+        panelMarcador.mostrarPuntaje(modelo.getPuntaje());
         panelMarcador.mostrarAviso(modelo.getAviso());
         puedeCerrar = modelo.isFinalizada() || !modelo.isIniciada();
         ajustarControles(modelo.isFinalizada() || !modelo.isIniciada());
@@ -188,7 +185,7 @@ public class VistaPartida extends JFrame implements IVista {
         btnAutomatico.setText(modelo.isAutomatico() ? "Pausar automático" : "Iniciar automático");
         cmbIntervalo.setSelectedItem(modelo.getIntervalo() / 1000);
         actualizando = false;
-        if (enRed && !jugador.isActivo()) {
+        if (enRed && !modelo.isJugadorActivo()) {
             dispose();
         }
     }

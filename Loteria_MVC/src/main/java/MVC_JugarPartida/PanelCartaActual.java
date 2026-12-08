@@ -4,7 +4,7 @@
  */
 package MVC_JugarPartida;
 
-import Dominio.Carta;
+import DTOS.CartaDTO;
 import java.awt.*;
 import javax.swing.*;
 
@@ -25,7 +25,7 @@ public class PanelCartaActual extends JPanel{
         add(lblCarta);
     }
 
-    public void mostrarCarta(Carta carta) {
-        lblCarta.setText(carta == null ? "Esperando carta" : "<html><center>" + carta.getNumero() + "<br>" + carta.getNombre() + "</center></html>");
+    public void mostrarCarta(CartaDTO carta) {
+        lblCarta.setText(carta == null ? "Esperando carta" : "<html><center>" + carta.getId() + "<br>" + carta.getNombre() + "</center></html>");
     }
 }

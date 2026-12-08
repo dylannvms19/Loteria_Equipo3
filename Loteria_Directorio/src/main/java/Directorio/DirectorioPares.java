@@ -5,17 +5,17 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
-import java.util.TreeMap;
+import java.util.HashMap;
 
 /**
  * Directorio de pares: quién está en la red y dónde escucha. Lo usan los dos lados del diagrama:
  * el Par (guarda lo que le responde el servidor) y el Servidor central (guarda los registros).
- * Es seguro entre hilos y siempre entrega los pares ordenados por id.
+ * Es seguro entre hilos.
  *
  * @author Dylan
  */
 public class DirectorioPares implements IDirectorioPares {
-    private final Map<Integer, DireccionPar> pares = new TreeMap<Integer, DireccionPar>();
+    private final Map<Integer, DireccionPar> pares = new HashMap<Integer, DireccionPar>();
     private DireccionPar servidor;
 
     @Override
@@ -60,7 +60,9 @@ public class DirectorioPares implements IDirectorioPares {
 
     /** Copia ordenada por id. */
     public synchronized List<DireccionPar> obtener() {
-        return new ArrayList<DireccionPar>(pares.values());
+        List<DireccionPar> copia = new ArrayList<>(pares.values());
+        copia.sort(java.util.Comparator.comparingInt(DireccionPar::idPar));
+        return copia;
     }
 
     public synchronized int tamano() {

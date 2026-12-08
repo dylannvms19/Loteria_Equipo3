@@ -1,7 +1,5 @@
 package Dominio;
 
-import static Dominio.IDominio.PREFIJO_CARTA;
-import Dominio.Partida.MetodoVictoria;
 import java.util.ArrayList;
 import java.util.Set;
 import java.util.List;
@@ -16,17 +14,15 @@ import DTOS.PartidaDTO;
  * Esta es la entrada del MVC a las reglas del juego. También arma la foto pública e incorpora la que llega del otro par
  * @author ori
  */
-public class FachadaDominio implements IDominio {
+class FachadaDominio implements IDominio {
 
     private final Partida partida;
+    private final List<Carta> catalogo = crearCatalogo();
 
-    public FachadaDominio(List<Jugador> jugadores) {
-        this(jugadores,new Random());
-    }
-    public FachadaDominio(List<Jugador> jugadores,Random azar) {
-        List<Carta> catalogo = crearCatalogo();
+    FachadaDominio(List<Jugador> jugadores, boolean anfitrion, Random azar) {
         List<Tarjeta> tablas = new CatalogoTarjetas(catalogo).paraJugadores(jugadores.size());
-        partida = new Partida(jugadores, tablas, new Baraja(catalogo,azar));
+        Baraja baraja = anfitrion ? new Baraja(catalogo, azar) : null;
+        partida = new Partida(jugadores, tablas, baraja);
     }
 
     private List<Carta> crearCatalogo() {
@@ -45,232 +41,29 @@ public class FachadaDominio implements IDominio {
         return cartas;
     }
 
-    private Jugador jugadorValido(Jugador solicitado) {
-        if (solicitado == null) {
-            return null;
-        }
-        Jugador j = partida.buscarJugador(solicitado.getIdJugador());
-        return j != null && j.isActivo() ? j : null;
+    @Override
+    public synchronized CartaDTO jalarCarta() {
+        return dto(partida.jalarCarta());
     }
 
     @Override
-    public synchronized Carta jalarCarta() {
-        if (partida.isFinalizada()) {
-            return partida.getCartaActual();
-        }
-        Carta carta = partida.getBaraja().extraerCarta();
-        registrarExtraccion(carta);
-        return carta;
-    }
-
-    private void registrarExtraccion(Carta carta) {
-        if (carta != null) {
-            partida.registrarCarta(carta);
-            partida.setAviso("Carta gritada: " + carta.getNombre());
-        }
-        if (!hayCartas()) {
-            partida.cancelarPartida();
-            partida.setAviso("Se acabó el mazo.");
-        }
+    public synchronized boolean marcarCasilla(int idJugador, int posicion) throws CartaNoGritadaException {
+        return partida.marcarCasilla(idJugador, posicion);
     }
 
     @Override
-    public synchronized void registrarCartaGritada(int idCarta) {
-        if (partida.isFinalizada()) {
-            return;
-        }
-        Carta carta = partida.getBaraja().buscarCarta(idCarta);
-        if (carta == null) {
-            partida.setAviso("Carta desconocida: " + idCarta);
-            return;
-        }
-        // Un mensaje repetido no duplica el bonche ni devuelve cartas a la baraja.
-        if (partida.getBonche().validaCarta(carta)) {
-            return;
-        }
-        registrarExtraccion(partida.getBaraja().retirarCarta(idCarta));
+    public synchronized boolean reclamarPremio(int idJugador, Premio metodo) {
+        return partida.reclamarPremio(idJugador, metodo);
     }
 
     @Override
-    public synchronized void aplicarMensaje(String mensaje) {
-        if (partida.isFinalizada()) {
-            return;
-        }
-        if (mensaje == null || !mensaje.startsWith(PREFIJO_CARTA)) {
-            partida.setAviso("Mensaje de prueba no reconocido.");
-            return;
-        }
-        try {
-            registrarCartaGritada(Integer.parseInt(mensaje.substring(PREFIJO_CARTA.length()).trim()));
-        } catch (NumberFormatException ex) {
-            partida.setAviso("El mensaje debe tener la forma CARTA:numero.");
-        }
+    public synchronized boolean abandonarPartida(int idJugador) {
+        return partida.abandonarPartida(idJugador);
     }
 
     @Override
-    public synchronized boolean marcarCasilla(Jugador solicitado, int posicion) {
-        if (partida.isFinalizada()) {
-            return false;
-        }
-        Jugador j = jugadorValido(solicitado);
-        if (j == null) {
-            partida.setAviso("Jugador no disponible.");
-            return false;
-        }
-        return partida.marcarCasilla(j,posicion);
-    }
-
-    @Override
-    public synchronized boolean reclamarPremio(Jugador solicitado, MetodoVictoria metodo) {
-        if (partida.isFinalizada()) {
-            return false;
-        }
-        Jugador j = jugadorValido(solicitado);
-        if (j == null || metodo == null) {
-            partida.setAviso("Reclamación no válida.");
-            return false;
-        }
-        Jugador anterior = partida.getGanadorMetodo(metodo);
-        if (anterior != null) {
-            partida.setAviso(nombreMetodo(metodo) + " ya fue reclamado por " + anterior.getNombre() + ".");
-            return false;
-        }
-        boolean[] marcas = partida.getTarjetaJugador(j).getEstadosCasillas();
-        if (!cumplePatron(marcas, metodo)) {
-            partida.setAviso(j.getNombre() + ": todavía no completas " + nombreMetodo(metodo) + ".");
-            return false;
-        }
-        partida.registrarReclamacion(j, metodo);
-        partida.setAviso(j.getNombre() + " consiguió " + nombreMetodo(metodo) + ": +"
-                + partida.getPuntosMetodo(metodo) + " puntos."
-                + (metodo == MetodoVictoria.BUENAS ? " ¡Partida finalizada!" : ""));
-        if(metodo==MetodoVictoria.BUENAS) partida.setAviso(j.getNombre()+" consiguió Buenas. ¡Partida finalizada!");
-        return true;
-    }
-
-    // Las posiciones van del 0 al 15, por filas. Cada método revisa una figura distinta en esa misma tabla.
-    private boolean cumplePatron(boolean[] m, MetodoVictoria metodo) {
-        if (metodo == MetodoVictoria.BUENAS) {
-            for (boolean marcada : m) {
-                if (!marcada) {
-                    return false;
-                }
-            }
-            return true;
-        }
-        if (metodo == MetodoVictoria.CUATRO_ESQUINAS) {
-            return m[0] && m[3] && m[12] && m[15];
-        }
-        if (metodo == MetodoVictoria.CENTRO) {
-            return m[5] && m[6] && m[9] && m[10];
-        }
-        for (int i = 0; i < 4; i++) {
-            boolean fila = true;
-            boolean columna = true;
-            for (int k = 0; k < 4; k++) {
-                fila = fila && m[i * 4 + k];
-                columna = columna && m[k * 4 + i];
-            }
-            if (fila || columna) {
-                return true;
-            }
-        }
-        return (m[0] && m[5] && m[10] && m[15]) || (m[3] && m[6] && m[9] && m[12]);
-    }
-
-    private String nombreMetodo(MetodoVictoria metodo) {
-        if (metodo == MetodoVictoria.CUATRO_ESQUINAS) {
-            return "Cuatro esquinas";
-        }
-        if (metodo == MetodoVictoria.CHORRO) {
-            return "Chorro";
-        }
-        if (metodo == MetodoVictoria.CENTRO) {
-            return "Centro";
-        }
-        return "Buenas";
-    }
-
-    @Override
-    public synchronized void abandonarPartida(Jugador solicitado) {
-        if (partida.isFinalizada()) {
-            return;
-        }
-        Jugador j = jugadorValido(solicitado);
-        if (j == null) {
-            return;
-        }
-        j.abandonar();
-        int activos = 0;
-        for (Jugador item : partida.getJugadores()) {
-            if (item.isActivo()) {
-                activos++;
-            }
-        }
-        partida.setAviso(j.getNombre() + " abandonó la partida.");
-        if (activos < 2) {
-            partida.cancelarPartida();
-            partida.setAviso("Partida cancelada: quedan menos de dos jugadores.");
-        }
-    }
-
-    @Override
-    public List<Carta> getCartasTabla(Jugador j) {
-        List<Carta> cartas = new ArrayList<Carta>();
-        if (j != null && partida.buscarJugador(j.getIdJugador()) != null) {
-            TarjetaJugador t = partida.getTarjetaJugador(j);
-            for (int i = 0; i < 16; i++) {
-                cartas.add(t.obtenerCarta(i));
-            }
-        }
-        return cartas;
-    }
-
-    @Override
-    public boolean[] getCasillasMarcadas(Jugador j) {
-        return j != null && partida.buscarJugador(j.getIdJugador()) != null
-                ? partida.getTarjetaJugador(j).getEstadosCasillas() : new boolean[16];
-    }
-
-    @Override
-    public Carta getCartaActual() {
-        return partida.getCartaActual();
-    }
-
-    @Override
-    public List<Carta> getCartasGritadas() {
-        return partida.getBonche().getCartasPasadas();
-    }
-
-    @Override
-    public List<ResumenJugador> getJugadores() {
-        List<ResumenJugador> lista = new ArrayList<ResumenJugador>();
-        for (Jugador j : partida.getJugadores()) {
-            lista.add(new ResumenJugador(j.getIdJugador(), j.getNombre(), getCartasTabla(j),
-                    getCasillasMarcadas(j), j.getPuntuaje(), j.isActivo()));
-        }
-        return lista;
-    }
-
-    @Override
-    public int getPuntaje(Jugador j) {
-        Jugador real = j == null ? null : partida.buscarJugador(j.getIdJugador());
-        return real == null ? 0 : real.getPuntuaje();
-    }
-
-    @Override
-    public String getAviso() {
-        return partida.getAviso();
-    }
-
-    @Override
-    public boolean isFinalizada() {
+    public synchronized boolean isFinalizada() {
         return partida.isFinalizada();
-    }
-
-    @Override
-    public boolean hayCartas() {
-        return partida.getBaraja().hayCartas();
     }
 
     private CartaDTO dto(Carta carta) {
@@ -281,20 +74,20 @@ public class FachadaDominio implements IDominio {
     // La foto contiene las cartas que ya salieron. El orden de la baraja queda en el dominio.
     @Override
     public synchronized PartidaDTO getEstado() {
-        List<CartaDTO> bonche = getCartasGritadas().stream().map(this::dto).toList();
+        List<CartaDTO> bonche = partida.getBonche().getCartasPasadas().stream().map(this::dto).toList();
         List<JugadorDTO> jugadores = new ArrayList<>();
         for (Jugador jugador : partida.getJugadores()) {
-            List<CartaDTO> tabla = getCartasTabla(jugador).stream().map(this::dto).toList();
+            List<CartaDTO> tabla = jugador.getTarjeta().getCartas().stream().map(this::dto).toList();
             Set<Premio> premios = EnumSet.noneOf(Premio.class);
-            for (MetodoVictoria metodo : MetodoVictoria.values()) {
+            for (Premio metodo : Premio.values()) {
                 if (partida.getGanadorMetodo(metodo) == jugador) {
-                    premios.add(Premio.valueOf(metodo.name()));
+                    premios.add(metodo);
                 }
             }
             jugadores.add(new JugadorDTO(jugador.getIdJugador(), jugador.getNombre(), tabla,
-                    getCasillasMarcadas(jugador), jugador.getPuntuaje(), false, jugador.isActivo(), premios));
+                    jugador.getTarjeta().getEstadosCasillas(), jugador.getPuntuaje(), false, jugador.isActivo(), premios));
         }
-        return new PartidaDTO(dto(getCartaActual()), bonche, jugadores, getAviso(), isFinalizada(), hayCartas());
+        return new PartidaDTO(dto(partida.getCartaActual()), bonche, jugadores, partida.getAviso(), isFinalizada(), partida.hayCartas());
     }
 
     @Override
@@ -316,9 +109,15 @@ public class FachadaDominio implements IDominio {
             }
         }
 
+        List<Carta> historial = new ArrayList<>();
         for (CartaDTO carta : foto.getCartasGritadas()) {
-            partida.registrarCarta(partida.getBaraja().retirarCarta(carta.getId()));
+            int id = carta.getId();
+            if (id >= 1 && id <= catalogo.size()) {
+                historial.add(catalogo.get(id - 1));
+            }
         }
+        boolean cantoVigente = partida.incorporarCanto(historial, foto.isHayCartas());
+        boolean estabaFinalizada = partida.isFinalizada();
         for (JugadorDTO otro : foto.getJugadores()) {
             Jugador jugador = partida.buscarJugador(otro.getId());
             TarjetaJugador tabla = partida.getTarjetaJugador(jugador);
@@ -333,15 +132,14 @@ public class FachadaDominio implements IDominio {
                 jugador.abandonar();
             }
             for (Premio premio : otro.getPremios()) {
-                partida.incorporarPremio(jugador, MetodoVictoria.valueOf(premio.name()));
+                partida.incorporarPremio(jugador, premio);
             }
         }
-        // La foto no indica su orden entre pares. Queda pendiente decidir qué carta actual
-        // y qué aviso prevalecen cuando llegan fotos atrasadas o simultáneas.
-        if (!isFinalizada() || foto.isFinalizada()) {
+        boolean cierreNuevo = foto.isFinalizada() && !estabaFinalizada;
+        if (cierreNuevo || (cantoVigente && (!estabaFinalizada || foto.isFinalizada()))) {
             partida.setAviso(foto.getAviso());
         }
-        if (foto.isFinalizada() || !hayCartas()
+        if (foto.isFinalizada() || !partida.hayCartas()
                 || partida.getJugadores().stream().filter(Jugador::isActivo).count() < 2) {
             partida.cancelarPartida();
         }

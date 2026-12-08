@@ -8,7 +8,7 @@ package Dominio;
  * Representa una carta del catálogo. Su ID identifica la misma carta en cualquier tablero.
  * @author Ori
  */
-public class Carta {
+class Carta {
 
     private int idCarta;
     private String nombre;

@@ -1,7 +1,6 @@
 package MVC_JugarPartida;
 
-import Dominio.Jugador;
-import Dominio.Partida.MetodoVictoria;
+import DTOS.JugadorDTO.Premio;
 
 /**
  * La vista comunica acciones al control; el control solo conoce al modelo.
@@ -18,16 +17,16 @@ public class ControlPartida {
         modelo.jalarCarta();
     }
 
-    public void marcarCasilla(Jugador jugador, int posicion) {
-        modelo.marcarCasilla(jugador, posicion);
+    public void marcarCasilla(int posicion) {
+        modelo.marcarCasilla(posicion);
     }
 
-    public void reclamarPremio(Jugador jugador, MetodoVictoria metodo) {
-        modelo.reclamarPremio(jugador, metodo);
+    public void reclamarPremio(Premio metodo) {
+        modelo.reclamarPremio(metodo);
     }
 
-    public void abandonarPartida(Jugador jugador) {
-        modelo.abandonarPartida(jugador);
+    public void abandonarPartida() {
+        modelo.abandonarPartida();
     }
 
     public void cambiarAutomatico() {

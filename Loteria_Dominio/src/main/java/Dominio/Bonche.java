@@ -11,7 +11,7 @@ import java.util.List;
  * Conserva las cartas gritadas sin repetirlas y permite comprobar si una carta ya salió.
  * @author Ori
  */
-public class Bonche {
+class Bonche {
 
     private List<Carta> cartasPasadas = new ArrayList<Carta>();
 
