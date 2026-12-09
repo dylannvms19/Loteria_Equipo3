@@ -16,17 +16,35 @@ import java.util.List;
  * @author Ori
  */
 class Baraja {
-
     private final Deque<Carta> cartas;
+    private final Random azar;
 
     public Baraja(List<Carta> cartas) {
         this(cartas, new Random());
     }
 
     Baraja(List<Carta> cartas, Random azar) {
+        this(cartas, azar, true);
+    }
+
+    /**
+     * con barajarAhora en false el mazo queda en orden hasta que el anfitrión
+     * llama justo antes de iniciar el gritón
+     */
+    Baraja(List<Carta> cartas, Random azar, boolean barajarAhora) {
+        this.azar = azar;
+        this.cartas = new ArrayDeque<>(cartas);
+        if (barajarAhora) {
+            barajar();
+        }
+    }
+
+    //Revuelve las cartas que quedan en el mazo
+    public void barajar() {
         List<Carta> orden = new ArrayList<>(cartas);
         Collections.shuffle(orden, azar);
-        this.cartas = new ArrayDeque<>(orden);
+        cartas.clear();
+        cartas.addAll(orden);
     }
 
     public Carta extraerCarta() {

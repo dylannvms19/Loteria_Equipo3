@@ -17,7 +17,6 @@ import java.util.Map;
  * @author Diego
  */
 class Partida {
-
     private final List<Jugador> jugadores;
     private final Map<Premio, Jugador> metodosReclamados = new EnumMap<>(Premio.class);
     private final Baraja baraja;
@@ -42,6 +41,77 @@ class Partida {
             jugadores.get(i).asignarTarjeta(new TarjetaJugador(tablas.get(i), new boolean[16]));
         }
     }
+
+    public Partida(List<Jugador> jugadores, Baraja baraja) {
+        if (jugadores.size() < 2 || jugadores.size() > 4) {
+            throw new IllegalArgumentException("Se necesitan entre 2 y 4 jugadores.");
+        }
+        Set<Integer> ids = new HashSet<>();
+        for (Jugador jugador : jugadores) {
+            if (!ids.add(jugador.getIdJugador())) {
+                throw new IllegalArgumentException("Id de jugador repetido.");
+            }
+        }
+        this.jugadores = new ArrayList<Jugador>(jugadores);
+        this.baraja = baraja;
+        this.aviso = "Seleccionando tarjetas.";
+    }
+//------------------------------------------------------------------------------
+// CU4 - JOSMARA
+//------------------------------------------------------------------------------
+    // tarjetas que ya apartoalgun jugador
+    public List<Tarjeta> getTarjetas() {
+        List<Tarjeta> apartadas = new ArrayList<>();
+        for (Jugador jugador : jugadores) {
+            if (jugador.tieneTarjeta()) {
+                apartadas.add(jugador.getTarjeta().getTarjeta());
+            }
+        }
+        return apartadas;
+    }
+
+    //una tarjeta está ocupada si ya la tiene algún jugador
+    public boolean isTarjetaOcupada(int numeroTabla) {
+        for (Tarjeta tarjeta : getTarjetas()) {
+            if (tarjeta.getNumeroTabla() == numeroTabla) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    //adjudica la tarjeta si esta libre y el jugador todavía no tiene una
+    boolean apartarTarjeta(int idJugador, Tarjeta tarjeta) {
+        Jugador jugador = buscarJugador(idJugador);
+        if (jugador == null || tarjeta == null || jugador.tieneTarjeta()
+                || isTarjetaOcupada(tarjeta.getNumeroTabla())) {
+            return false;
+        }
+        TarjetaJugador tarjetaJugador = new TarjetaJugador(tarjeta);
+        jugador.asignarTarjeta(tarjetaJugador);
+        return true;
+    }
+
+    //la partida puede empezar cuando cada jugador tiene su tarjeta
+    public boolean todosTienenTarjeta() {
+        for (Jugador jugador : jugadores) {
+            if (!jugador.tieneTarjeta()) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    //solo el anfitrión tiene baraja; los demás pares reciben las cartas por red
+    public void barajar() {
+        if (baraja != null) {
+            baraja.barajar();
+        }
+    }
+    
+//------------------------------------------------------------------------------
+//FIN CASO DE USO JOS
+//------------------------------------------------------------------------------
 
     public List<Jugador> getJugadores() {
         return new ArrayList<Jugador>(jugadores);

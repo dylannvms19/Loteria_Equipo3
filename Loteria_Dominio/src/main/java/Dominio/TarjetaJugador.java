@@ -9,9 +9,18 @@ package Dominio;
  * @author Diego
  */
 class TarjetaJugador {
-
     private Tarjeta tarjeta;
     private boolean[] estadosCasillas;
+    //--------------------------------------------------------------------------
+    //CASO DE USO JOS 4
+    //--------------------------------------------------------------------------
+    //tarjeta recién apartada, con sus 16 casillas sin marcar
+    public TarjetaJugador(Tarjeta tarjeta) {
+        this(tarjeta, new boolean[16]);
+    }
+    //--------------------------------------------------------------------------
+    //FIN CASO DE USO JOS 4
+    //--------------------------------------------------------------------------
 
     public TarjetaJugador(Tarjeta tarjeta, boolean[] estadosCasillas) {
         this.tarjeta = tarjeta;
@@ -31,6 +40,10 @@ class TarjetaJugador {
         }
         estadosCasillas[posicion] = true;
         return true;
+    }
+
+    Tarjeta getTarjeta() {
+        return tarjeta;
     }
 
     java.util.List<Carta> getCartas() {
