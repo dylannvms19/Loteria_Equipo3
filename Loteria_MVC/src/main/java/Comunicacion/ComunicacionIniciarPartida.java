@@ -17,7 +17,7 @@ import javax.swing.SwingUtilities;
  */
 public class ComunicacionIniciarPartida implements IReceptorMensaje {
     
-    private ModeloIniciarPartida modelo;
+     private ModeloIniciarPartida modelo;
     private final IMensajeria mensajeria;
 
     public ComunicacionIniciarPartida(IMensajeria mensajeria) {
@@ -27,12 +27,7 @@ public class ComunicacionIniciarPartida implements IReceptorMensaje {
         this.mensajeria = mensajeria;
     }
 
-    // Conecta el modelo y se suscribe a Mensajería
-    //Este metodo es una propuesta (que ya se usa en el el caso de uso jugar)
-    //como es una dirección bidireccional entre el modelo y la partida
-    //uno tiene que iniciarse primero, entonces este metodo resuelve esta 
-    //problematica 
-    //AGREGAR AL DIAGRAMA
+    //Conecta el modelo y se suscribe a Mensajería
     public void conectarModelo(ModeloIniciarPartida modelo) {
         this.modelo = modelo;
         mensajeria.attach(this);
@@ -58,5 +53,4 @@ public class ComunicacionIniciarPartida implements IReceptorMensaje {
     public void publicar(PartidaDTO partida) {
         mensajeria.enviar(partida);
     }
-
 }

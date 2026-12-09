@@ -9,7 +9,10 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Serializa las fotos para los demás pares y notifica a los observadores de cada sobre recibido. */
+/**
+ * Serializa las fotos para los demás pares y notifica a los observadores de
+ * cada sobre recibido.
+ */
 public class Mensajeria implements IMensajeria, IReceptorExterno, IConsultaMensaje {
 
     private IDispatcher dispatcher;
@@ -110,9 +113,9 @@ public class Mensajeria implements IMensajeria, IReceptorExterno, IConsultaMensa
     }
 
     /**
-     * avisamos a los observadores que hay un estado disponible
-     * hacemos una copia de la lista para evitar errores por si
-     * un observador decide haacer detach mientras se recorre el ciclo
+     * avisamos a los observadores que hay un estado disponible hacemos una
+     * copia de la lista para evitar errores por si un observador decide haacer
+     * detach mientras se recorre el ciclo
      */
     private void notificar() {
         List<IReceptorMensaje> copia;
@@ -140,5 +143,23 @@ public class Mensajeria implements IMensajeria, IReceptorExterno, IConsultaMensa
 
     private void guardarRecibido(Mensaje mensaje) {
         this.mensajeRecibido = mensaje;
+    }
+
+    @Override
+    public void enviar() {
+        Mensaje mensaje = new Mensaje(siguienteId.getAndIncrement(), idLocal, null);
+        byte[] datos;
+        try {
+            datos = serializador.serializar(mensaje);
+        } catch (IOException e) {
+            throw new IllegalArgumentException("No se pudo serializar el mensaje.", e);
+        }
+        for (DireccionPar destino : resolverDestinos()) {
+            dispatcher.enviar(datos, destino.ip(), destino.puerto());
+        }
+        synchronized (this) {
+            guardarRecibido(mensaje);
+            notificar();
+        }
     }
 }
