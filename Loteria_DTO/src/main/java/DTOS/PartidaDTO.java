@@ -4,7 +4,6 @@
  */
 package DTOS;
 
-import java.io.Serializable;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -12,7 +11,12 @@ import java.util.List;
  * Transporta la foto pública de la partida. La baraja pendiente permanece en el dominio.
  * @author MrGam
  */
-public class PartidaDTO implements Serializable {
+public class PartidaDTO implements IContenidoMensaje {
+
+    private ConfiguracionPartida configuracion = ConfiguracionPartida.PREDETERMINADA;
+
+    public ConfiguracionPartida getConfiguracion() { return configuracion; }
+    public void setConfiguracion(ConfiguracionPartida configuracion) { this.configuracion = configuracion; }
 
     private CartaDTO cartaActual;
     private List<CartaDTO> cartasGritadas;

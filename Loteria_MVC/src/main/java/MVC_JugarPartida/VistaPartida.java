@@ -27,10 +27,6 @@ public class VistaPartida extends JFrame implements IVista {
     private JButton btnCentro = new JButton("Centro");
     private JButton btnBuenas = new JButton("¡Buenas!");
     private JButton btnAbandonar = new JButton("Abandonar");
-    private JButton btnSiguiente = new JButton("Gritar siguiente carta");
-    private JButton btnAutomatico = new JButton("Iniciar automático");
-    private JComboBox<Integer> cmbIntervalo = new JComboBox<Integer>(new Integer[]{1, 3, 5});
-    private boolean actualizando;
     private boolean enRed;
     private boolean puedeCerrar;
 
@@ -39,6 +35,10 @@ public class VistaPartida extends JFrame implements IVista {
     }
 
     public VistaPartida(ControlPartida control, String nombre, boolean anfitrion, boolean enRed) {
+        this(control, nombre, anfitrion, enRed, null);
+    }
+
+    public VistaPartida(ControlPartida control, String nombre, boolean anfitrion, boolean enRed, String avatar) {
         this.enRed = enRed;
         this.control = control;
         panelTablero = new PanelTablero(this);
@@ -50,7 +50,11 @@ public class VistaPartida extends JFrame implements IVista {
         JLabel titulo = new JLabel("LA LOTERÍA  |  " + nombre);
         titulo.setFont(new Font("SansSerif", Font.BOLD, 22));
         titulo.setForeground(new Color(158, 48, 48));
-        contenido.add(titulo, BorderLayout.NORTH);
+        JPanel encabezado = new JPanel(new FlowLayout(FlowLayout.LEFT));
+        encabezado.setOpaque(false);
+        encabezado.add(titulo);
+        encabezado.add(presentacion.AvatarVista.etiqueta(avatar));
+        contenido.add(encabezado, BorderLayout.NORTH);
         JPanel centro = new JPanel(new BorderLayout(8, 8));
         centro.add(panelTablero, BorderLayout.CENTER);
         JPanel derecha = new JPanel(new BorderLayout(4, 4));
@@ -68,17 +72,6 @@ public class VistaPartida extends JFrame implements IVista {
         JPanel inferior = new JPanel(new BorderLayout());
         inferior.add(panelMarcador, BorderLayout.NORTH);
         inferior.add(panelJugadores, BorderLayout.CENTER);
-        JPanel pruebas = new JPanel(new FlowLayout(FlowLayout.LEFT));
-        pruebas.setBorder(BorderFactory.createTitledBorder(enRed ? "Gritón del par anfitrión" : "Gritón simulado (prueba local)"));
-        if (anfitrion) {
-            pruebas.add(btnSiguiente);
-            pruebas.add(btnAutomatico);
-            pruebas.add(new JLabel("Segundos:"));
-            pruebas.add(cmbIntervalo);
-        } else {
-            pruebas.add(new JLabel("Las cartas se gritan desde la ventana del Jugador 1."));
-        }
-        inferior.add(pruebas, BorderLayout.SOUTH);
         contenido.add(inferior, BorderLayout.SOUTH);
         setContentPane(contenido);
         conectarAcciones();
@@ -117,26 +110,6 @@ public class VistaPartida extends JFrame implements IVista {
                 abandonarPartida();
             }
         });
-        btnSiguiente.addActionListener(new ActionListener() {
-            @Override
-            public void actionPerformed(ActionEvent e) {
-                jalarCarta();
-            }
-        });
-        btnAutomatico.addActionListener(new ActionListener() {
-            @Override
-            public void actionPerformed(ActionEvent e) {
-                control.cambiarAutomatico();
-            }
-        });
-        cmbIntervalo.addActionListener(new ActionListener() {
-            @Override
-            public void actionPerformed(ActionEvent e) {
-                if (!actualizando) {
-                    control.cambiarIntervalo(((Integer) cmbIntervalo.getSelectedItem()) * 1000);
-                }
-            }
-        });
         addWindowListener(new WindowAdapter() {
             @Override
             public void windowClosing(WindowEvent e) {
@@ -171,7 +144,6 @@ public class VistaPartida extends JFrame implements IVista {
 
     @Override
     public void update(IModelo modelo) {
-        actualizando = true;
         panelTablero.mostrarTablero(modelo.getCartasTabla(), modelo.getCasillasMarcadas());
         panelCartaActual.mostrarCarta(modelo.getCartaActual());
         panelBonche.mostrarCartas(modelo.getCartasGritadas());
@@ -179,23 +151,19 @@ public class VistaPartida extends JFrame implements IVista {
         panelMarcador.mostrarPuntaje(modelo.getPuntaje());
         panelMarcador.mostrarAviso(modelo.getAviso());
         puedeCerrar = modelo.isFinalizada() || !modelo.isIniciada();
-        ajustarControles(modelo.isFinalizada() || !modelo.isIniciada());
-        btnSiguiente.setEnabled(modelo.isIniciada() && !modelo.isFinalizada() && modelo.hayCartas() && !modelo.isAutomatico());
-        btnAutomatico.setEnabled(modelo.isIniciada() && !modelo.isFinalizada() && modelo.hayCartas());
-        btnAutomatico.setText(modelo.isAutomatico() ? "Pausar automático" : "Iniciar automático");
-        cmbIntervalo.setSelectedItem(modelo.getIntervalo() / 1000);
-        actualizando = false;
+        ajustarControles(modelo);
         if (enRed && !modelo.isJugadorActivo()) {
             dispose();
         }
     }
 
-    public void ajustarControles(boolean finalizada) {
+    private void ajustarControles(IModelo modelo) {
+        boolean finalizada = modelo.isFinalizada() || !modelo.isIniciada();
+        var ajustes = modelo.getConfiguracion();
         panelTablero.habilitar(!finalizada);
-        btnChorro.setEnabled(!finalizada);
-        btnCuatroEsquinas.setEnabled(!finalizada);
-        btnCentro.setEnabled(!finalizada);
-        btnBuenas.setEnabled(!finalizada);
-        cmbIntervalo.setEnabled(!finalizada);
+        btnChorro.setEnabled(!finalizada && ajustes.permite(Premio.CHORRO));
+        btnCuatroEsquinas.setEnabled(!finalizada && ajustes.permite(Premio.CUATRO_ESQUINAS));
+        btnCentro.setEnabled(!finalizada && ajustes.permite(Premio.CENTRO));
+        btnBuenas.setEnabled(!finalizada && ajustes.permite(Premio.BUENAS));
     }
 }

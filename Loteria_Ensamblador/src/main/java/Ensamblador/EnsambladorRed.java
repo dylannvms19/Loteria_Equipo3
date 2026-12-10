@@ -8,7 +8,6 @@ import Comunicacion.*;
 
 /** Crea y conecta las instancias. No transporta ni interpreta mensajes. */
 public class EnsambladorRed implements AutoCloseable {
-    private final int idLocal;
     private final IDispatcher dispatcher;
     private final Receptor receptor;
     private final ServidorTCP servidor;
@@ -18,16 +17,44 @@ public class EnsambladorRed implements AutoCloseable {
     private boolean cerrado;
 
     public EnsambladorRed(DireccionPar propia) {
-        idLocal = propia.idPar();
+        this(propia.ip(), propia.puerto(), propia.idPar());
+    }
+
+    public static EnsambladorRed paraRegistro(DireccionPar central) {
+        // La ruta al Directorio determina qué interfaz debe anunciarse (también en LAN).
+        try (var ruta = new java.net.DatagramSocket()) {
+            ruta.connect(java.net.InetAddress.getByName(central.ip()), central.puerto());
+            var red = new EnsambladorRed(ruta.getLocalAddress().getHostAddress(), 0,
+                    java.util.concurrent.ThreadLocalRandom.current().nextInt(1, Integer.MAX_VALUE));
+            red.directorio.setServidor(central);
+            return red;
+        } catch (java.io.IOException e) {
+            throw new IllegalStateException("No se pudo determinar la dirección local para el Directorio.", e);
+        }
+    }
+
+    private EnsambladorRed(String ip, int puerto, int id) {
         directorio = new DirectorioPares();
         dispatcher = DispatcherFactory.crear();
         receptor = new Receptor();
-        servidor = new ServidorTCP(propia.puerto(), receptor);
-        mensajeria = new Mensajeria(propia.idPar(), dispatcher, directorio, new SerializadorMensajes());
-        receptor.attach(mensajeria);
+        servidor = new ServidorTCP(puerto, receptor);
+        try {
+            if (puerto == 0) {
+                servidor.iniciar();
+                iniciado = true;
+                puerto = servidor.getPuertoEscucha();
+            }
+            var propia = new DireccionPar(id, ip, puerto);
+            mensajeria = new Mensajeria(propia, dispatcher, directorio, new SerializadorMensajes());
+            receptor.attach(mensajeria);
+        } catch (RuntimeException e) {
+            servidor.cerrar();
+            dispatcher.cerrar();
+            throw e;
+        }
     }
 
-    public int getIdLocal() { return idLocal; }
+    public int getIdLocal() { return mensajeria.getIdLocal(); }
     public DirectorioPares getDirectorio() { return directorio; }
     public Mensajeria getMensajeria() { return mensajeria; }
 
@@ -49,8 +76,12 @@ public class EnsambladorRed implements AutoCloseable {
             if (cerrado) { return; }
             cerrado = true;
         }
-        servidor.cerrar();
-        dispatcher.cerrar();
-        receptor.detach(mensajeria);
+        try {
+            mensajeria.salirDelRegistro();
+        } finally {
+            servidor.cerrar();
+            dispatcher.cerrar();
+            receptor.detach(mensajeria);
+        }
     }
 }

@@ -18,7 +18,17 @@ import java.util.Map;
  */
 class Partida {
 
+    private final DTOS.ConfiguracionPartida configuracion;
     private final List<Jugador> jugadores;
+
+    Partida(Jugador perfil, DTOS.ConfiguracionPartida ajustes, Baraja baraja) {
+        this.jugadores = new ArrayList<>(List.of(perfil));
+        this.configuracion = ajustes;
+        this.baraja = baraja;
+    }
+
+    DTOS.ConfiguracionPartida getConfiguracion() { return configuracion; }
+
     private final Map<Premio, Jugador> metodosReclamados = new EnumMap<>(Premio.class);
     private final Baraja baraja;
     private final Bonche bonche = new Bonche();
@@ -28,17 +38,27 @@ class Partida {
     private String aviso = "Partida preparada. Esperando una carta.";
 
     public Partida(List<Jugador> jugadores, List<Tarjeta> tablas, Baraja baraja) {
+        this.jugadores = new ArrayList<>();
+        this.baraja = baraja;
+        this.configuracion = DTOS.ConfiguracionPartida.PREDETERMINADA;
+        prepararTablas(jugadores, tablas);
+    }
+
+    void prepararTablas(List<Jugador> jugadores, List<Tarjeta> tablas) {
         if (jugadores.size() < 2 || jugadores.size() > 4 || tablas.size() != jugadores.size()) {
             throw new IllegalArgumentException("Se necesitan entre 2 y 4 jugadores y una tabla para cada uno.");
         }
-        this.jugadores = new ArrayList<Jugador>(jugadores);
-        this.baraja = baraja;
+
         Set<Integer> ids = new HashSet<>();
         for (int i = 0; i < jugadores.size(); i++) {
             int id = jugadores.get(i).getIdJugador();
             if (!ids.add(id)) {
                 throw new IllegalArgumentException("Id de jugador repetido.");
             }
+        }
+        this.jugadores.clear();
+        this.jugadores.addAll(jugadores);
+        for (int i = 0; i < jugadores.size(); i++) {
             jugadores.get(i).asignarTarjeta(new TarjetaJugador(tablas.get(i), new boolean[16]));
         }
     }
@@ -117,7 +137,7 @@ class Partida {
         bonche.registrarCartaGritada(carta);
     }
 
-    public void registrarReclamacion(Jugador jugador, Premio metodo) {
+    private void registrarReclamacion(Jugador jugador, Premio metodo) {
         if (metodosReclamados.putIfAbsent(metodo, jugador) != null) {
             return;
         }
@@ -150,6 +170,7 @@ class Partida {
     }
 
     void incorporarPremio(Jugador jugador, Premio metodo) {
+        if (!configuracion.permite(metodo)) return;
         Jugador anterior = getGanadorMetodo(metodo);
         // Si dos pares aceptaron el mismo premio, gana el jugador con el id menor.
         if (anterior != null) {
@@ -164,11 +185,11 @@ class Partida {
 
     private Jugador jugadorValido(int idJugador) {
         Jugador j = buscarJugador(idJugador);
-        return j != null && j.isActivo() ? j : null;
+        return j != null && j.getTarjeta() != null && j.isActivo() ? j : null;
     }
 
     Carta jalarCarta() {
-        if (baraja == null || isFinalizada()) {
+        if (baraja == null || jugadores.size() < 2 || isFinalizada()) {
             return null;
         }
         Carta carta = baraja.extraerCarta();
@@ -204,21 +225,25 @@ class Partida {
             setAviso("Reclamación no válida.");
             return false;
         }
+        if (!configuracion.permite(metodo)) {
+            setAviso(metodo.nombre() + " está deshabilitado en esta partida.");
+            return false;
+        }
         Jugador anterior = getGanadorMetodo(metodo);
         if (anterior != null) {
-            setAviso(nombreMetodo(metodo) + " ya fue reclamado por " + anterior.getNombre() + ".");
+            setAviso(metodo.nombre() + " ya fue reclamado por " + anterior.getNombre() + ".");
             return false;
         }
         boolean[] marcas = getTarjetaJugador(j).getEstadosCasillas();
         if (!cumplePatron(marcas, metodo)) {
-            setAviso(j.getNombre() + ": todavía no completas " + nombreMetodo(metodo) + ".");
+            setAviso(j.getNombre() + ": todavía no completas " + metodo.nombre() + ".");
             return false;
         }
         registrarReclamacion(j, metodo);
         if (metodo == Premio.BUENAS) {
             setAviso(j.getNombre() + " consiguió Buenas. ¡Partida finalizada!");
         } else {
-            setAviso(j.getNombre() + " consiguió " + nombreMetodo(metodo) + ": +"
+            setAviso(j.getNombre() + " consiguió " + metodo.nombre() + ": +"
                     + Puntaje.porMetodo(metodo) + " puntos.");
         }
         return true;
@@ -252,19 +277,6 @@ class Partida {
             }
         }
         return (m[0] && m[5] && m[10] && m[15]) || (m[3] && m[6] && m[9] && m[12]);
-    }
-
-    private String nombreMetodo(Premio metodo) {
-        if (metodo == Premio.CUATRO_ESQUINAS) {
-            return "Cuatro esquinas";
-        }
-        if (metodo == Premio.CHORRO) {
-            return "Chorro";
-        }
-        if (metodo == Premio.CENTRO) {
-            return "Centro";
-        }
-        return "Buenas";
     }
 
     boolean abandonarPartida(int idJugador) {

@@ -35,7 +35,12 @@ public class SerializadorMensajes {
      */
     public Mensaje deserializar(byte[] datos) throws IOException {
         try (ObjectInputStream entrada = new ObjectInputStream(new ByteArrayInputStream(datos))) {
-            return (Mensaje) entrada.readObject();
+            entrada.setObjectInputFilter(java.io.ObjectInputFilter.Config.createFilter(
+                    "maxdepth=32;maxrefs=20000;maxarray=20000;Mensajeria.Mensaje;DTOS.*;Directorio.DireccionPar;java.base/java.lang.*;java.base/java.util.*;!*"));
+            if (entrada.readObject() instanceof Mensaje mensaje) {
+                return mensaje;
+            }
+            throw new IOException("Se esperaba un sobre de Mensajería.");
         } catch (ClassNotFoundException e) {
             throw new IOException("No se pudo reconstruir el mensaje recibido.", e);
         }

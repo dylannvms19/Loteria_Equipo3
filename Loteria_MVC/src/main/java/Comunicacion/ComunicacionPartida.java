@@ -15,8 +15,10 @@ public class ComunicacionPartida implements IReceptorMensaje {
     private final IMensajeria mensajeria;
     private ModeloPartida modelo;
     private IGriton griton;
+    private final java.util.Set<Integer> listos = new java.util.HashSet<>();
     private Timer espera;
     private boolean cerrada;
+    private int idAnfitrion = 1;
 
     public ComunicacionPartida(IMensajeria mensajeria) {
         this.mensajeria = mensajeria;
@@ -35,9 +37,16 @@ public class ComunicacionPartida implements IReceptorMensaje {
     }
 
     /** Suscribe el enlace tras conectar el modelo y abrir el transporte del par. */
+    public boolean tieneGriton() { return griton != null; }
+
     public void preparar(int idLocal) {
+        preparar(idLocal, 1);
+    }
+
+    public void preparar(int idLocal, int idAnfitrion) {
+        this.idAnfitrion = idAnfitrion;
         mensajeria.attach(this);
-        if (idLocal == 2) {
+        if (!tieneGriton()) {
             // La foto inicial sin carta avisa que el invitado abrió la demo.
             espera = new Timer(1000, evento -> modelo.publicarEstado());
             espera.start();
@@ -69,14 +78,21 @@ public class ComunicacionPartida implements IReceptorMensaje {
             return;
         }
         if (foto.getCartaActual() == null && !foto.isFinalizada()) {
-            if (griton != null && remitente == 2) {
+            if (tieneGriton()) {
+                var otros = modelo.getJugadores();
+                if (otros.stream().noneMatch(j -> j.getId() == remitente)) return;
+                listos.add(remitente);
+                modelo.recibirPreparacion(foto);
                 if (!modelo.isIniciada()) {
-                    modelo.iniciarGriton();
+                    if (listos.size() == otros.size()) modelo.iniciarGriton();
                 } else {
                     // Contesta al aviso de disponibilidad con el estado local del anfitrión.
                     modelo.publicarEstado();
                 }
             }
+            return;
+        }
+        if (!modelo.isIniciada() && remitente != idAnfitrion) {
             return;
         }
         modelo.actualizar(foto);

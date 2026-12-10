@@ -1,6 +1,7 @@
 package Comunicacion;
 
 import java.io.DataInputStream;
+import java.io.DataOutputStream;
 import java.io.IOException;
 import java.net.InetSocketAddress;
 import java.net.ServerSocket;
@@ -12,11 +13,18 @@ public class ServidorTCP implements Runnable {
     private Socket conexion;
     private final Receptor receptor;
     private final int puertoLocal;
+    private final long identificadorServicio;
     private volatile boolean activo;
     private Thread hilo;
 
     public ServidorTCP(int puertoLocal, Receptor receptor) {
-        if (puertoLocal < 1 || puertoLocal > 65535 || receptor == null) {
+        this(puertoLocal, receptor, 0);
+    }
+
+    /** Un servicio identificado contesta una trama vacía antes de recibir mensajes de negocio. */
+    public ServidorTCP(int puertoLocal, Receptor receptor, long identificadorServicio) {
+        this.identificadorServicio = identificadorServicio;
+        if (puertoLocal < 0 || puertoLocal > 65535 || receptor == null) {
             throw new IllegalArgumentException("Puerto o receptor inválidos.");
         }
         this.puertoLocal = puertoLocal;
@@ -36,9 +44,14 @@ public class ServidorTCP implements Runnable {
             throw new IllegalStateException("No se puede escuchar en " + puertoLocal, e);
         }
         activo = true;
-        hilo = new Thread(this, "loteria-servidor-" + puertoLocal);
+        hilo = new Thread(this, "loteria-servidor-" + servidor.getLocalPort());
         hilo.setDaemon(true);
         hilo.start();
+    }
+
+    public synchronized int getPuertoEscucha() {
+        if (!activo) throw new IllegalStateException("El servidor todavía no escucha.");
+        return servidor.getLocalPort();
     }
 
     @Override
@@ -54,6 +67,10 @@ public class ServidorTCP implements Runnable {
                 int longitud = entrada.readInt();
                 if (longitud < 0 || longitud > Envio.MAX_BYTES) {
                     throw new IOException("Longitud inválida: " + longitud);
+                }
+                if (longitud == 0 && identificadorServicio != 0) {
+                    new DataOutputStream(entrante.getOutputStream()).writeLong(identificadorServicio);
+                    continue;
                 }
                 byte[] datos = new byte[longitud];
                 entrada.readFully(datos);

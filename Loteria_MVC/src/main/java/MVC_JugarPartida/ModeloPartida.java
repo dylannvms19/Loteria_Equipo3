@@ -2,6 +2,7 @@ package MVC_JugarPartida;
 
 import Comunicacion.ComunicacionPartida;
 import DTOS.PartidaDTO;
+import DTOS.ConfiguracionPartida;
 import Griton.ReceptorCarta;
 import DTOS.CartaDTO;
 import Dominio.CartaNoGritadaException;
@@ -25,6 +26,8 @@ public class ModeloPartida implements IModelo, ReceptorCarta {
     private int intervalo;
     private boolean iniciada = true;
 
+    @Override public ConfiguracionPartida getConfiguracion() { return estado.getConfiguracion(); }
+
     public ModeloPartida(IDominio dominio, ComunicacionPartida comunicacion, int idLocal) {
         if (dominio == null || comunicacion == null) {
             throw new IllegalArgumentException("El modelo necesita dominio y comunicación.");
@@ -33,20 +36,28 @@ public class ModeloPartida implements IModelo, ReceptorCarta {
         this.comunicacion = comunicacion;
         this.idLocal = idLocal;
         leerEstado();
-        intervalo = comunicacion.getIntervalo();
+        intervalo = estado.getConfiguracion().intervaloMs();
         comunicacion.conectarModelo(this);
     }
+
+    public String getNombreLocal() { return local.getNombre(); }
+    public String getAvatarLocal() { return local.getAvatar(); }
 
     public void prepararEnRed() {
         iniciada = false;
     }
 
     public void iniciarGriton() {
-        if (idLocal == 1 && !iniciada && !isFinalizada()) {
+        if (comunicacion.tieneGriton() && !iniciada && !isFinalizada()) {
             iniciada = true;
             comunicacion.iniciarGriton();
             comunicacion.siguiente();
         }
+    }
+
+    public void recibirPreparacion(PartidaDTO foto) {
+        dominio.incorporarPerfilesDemo(foto);
+        leerEstado();
     }
 
     public void publicarEstado() {
@@ -68,7 +79,7 @@ public class ModeloPartida implements IModelo, ReceptorCarta {
     public void notificar() {
         comunicacion.detenerSiFinalizo();
         automatico = comunicacion.isAutomatico();
-        intervalo = comunicacion.getIntervalo();
+        intervalo = comunicacion.tieneGriton() ? comunicacion.getIntervalo() : estado.getConfiguracion().intervaloMs();
         for (IVista vista : List.copyOf(observadores)) {
             vista.update(this);
         }
@@ -80,7 +91,7 @@ public class ModeloPartida implements IModelo, ReceptorCarta {
     }
 
     public void jalarCarta() {
-        if (iniciada && !isFinalizada() && puedeControlarGriton()) {
+        if (iniciada && !isFinalizada() && comunicacion.tieneGriton()) {
             comunicacion.siguiente();
         }
     }
@@ -119,9 +130,6 @@ public class ModeloPartida implements IModelo, ReceptorCarta {
                 .findFirst().orElseThrow(() -> new IllegalArgumentException("Jugador local desconocido."));
     }
 
-    private boolean puedeControlarGriton() {
-        return idLocal == 1;
-    }
 
     private void terminarAccion(boolean aceptada) {
         leerEstado();
@@ -132,13 +140,13 @@ public class ModeloPartida implements IModelo, ReceptorCarta {
     }
 
     public void cambiarAutomatico() {
-        if (iniciada && !isFinalizada() && puedeControlarGriton()) {
+        if (iniciada && !isFinalizada() && comunicacion.tieneGriton()) {
             comunicacion.cambiarAutomatico();
         }
     }
 
     public void cambiarIntervalo(int milisegundos) {
-        if (puedeControlarGriton()) {
+        if (comunicacion.tieneGriton()) {
             comunicacion.cambiarIntervalo(milisegundos);
         }
     }
@@ -177,15 +185,21 @@ public class ModeloPartida implements IModelo, ReceptorCarta {
 
     @Override
     public List<CartaDTO> getCartasGritadas() {
-        return copiarCartas(estado.getCartasGritadas());
+        var cartas = estado.getCartasGritadas();
+        int inicio = Math.max(0, cartas.size() - estado.getConfiguracion().cartasVisibles());
+        return copiarCartas(cartas.subList(inicio, cartas.size()));
     }
 
     @Override
     public List<JugadorDTO> getJugadores() {
         return estado.getJugadores().stream()
                 .filter(j -> j.getId() != idLocal)
-                .map(j -> new JugadorDTO(j.getId(), j.getNombre(), copiarCartas(j.getCartasTabla()),
-                        j.getCasillasMarcadas().clone(), j.getPuntaje(), j.isConfirmarInicio(), j.isActivo(), j.getPremios()))
+                .map(j -> {
+                    var copia = new JugadorDTO(j.getId(), j.getNombre(), copiarCartas(j.getCartasTabla()),
+                            j.getCasillasMarcadas().clone(), j.getPuntaje(), j.isConfirmarInicio(), j.isActivo(), j.getPremios());
+                    copia.setAvatar(j.getAvatar());
+                    return copia;
+                })
                 .toList();
     }
 
@@ -199,7 +213,7 @@ public class ModeloPartida implements IModelo, ReceptorCarta {
         if (avisoLocal != null) {
             return avisoLocal;
         }
-        return iniciada ? estado.getAviso() : "Esperando a que los dos jugadores estén listos...";
+        return iniciada ? estado.getAviso() : "Esperando a que los jugadores estén listos...";
     }
 
     @Override

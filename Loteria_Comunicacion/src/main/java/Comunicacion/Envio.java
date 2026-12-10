@@ -9,7 +9,14 @@ public final class Envio {
     private final String ip;
     private final int puerto;
 
+    private final java.util.function.Consumer<String> alFallar;
+
     public Envio(byte[] datos, String ip, int puerto) {
+        this(datos, ip, puerto, System.err::println);
+    }
+
+    Envio(byte[] datos, String ip, int puerto, java.util.function.Consumer<String> alFallar) {
+        this.alFallar = java.util.Objects.requireNonNull(alFallar);
         if (datos == null || datos.length > MAX_BYTES) {
             throw new IllegalArgumentException("Datos nulos o mayores a 1 MB.");
         }
@@ -19,6 +26,14 @@ public final class Envio {
         this.datos = Arrays.copyOf(datos, datos.length);
         this.ip = ip;
         this.puerto = puerto;
+    }
+
+    void informarFallo(Exception error) {
+        try {
+            alFallar.accept("No se pudo enviar a " + ip + ":" + puerto + ": " + error.getMessage());
+        } catch (RuntimeException e) {
+            System.err.println("Falló el aviso de envío: " + e.getMessage());
+        }
     }
 
     public byte[] getDatos() { return Arrays.copyOf(datos, datos.length); }
