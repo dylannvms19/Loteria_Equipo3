@@ -18,5 +18,6 @@
         <module>Loteria_MVC</module>
         <module>Loteria_Griton</module>
         <module>Loteria_DTO</module>
+        <module>Loteria_App</module>
     </modules>
 </project>

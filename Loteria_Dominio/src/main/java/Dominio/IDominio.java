@@ -6,7 +6,9 @@ import DTOS.PartidaDTO;
 import java.util.List;
 
 public interface IDominio {
-    record Participante(int id, String nombre) { }
+    record Participante(int id, String nombre, DTOS.JugadorDTO.Avatar avatar) {
+        public Participante(int id, String nombre) { this(id, nombre, null); }
+    }
 
     static IDominio crear(List<Participante> participantes) {
         return crear(participantes, false);
@@ -14,10 +16,20 @@ public interface IDominio {
 
     static IDominio crear(List<Participante> participantes, boolean anfitrion) {
         List<Jugador> jugadores = participantes.stream()
-                .map(p -> new Jugador(p.id(), p.nombre(), 0)).toList();
+                .map(p -> p.avatar() == null ? new Jugador(p.id(), p.nombre(), 0)
+                        : Jugador.registrar(p.id(), p.nombre(), p.avatar().name())).toList();
         return new FachadaDominio(jugadores, anfitrion, new java.util.Random());
     }
 
+    static IDominio paraRegistro(int idLocal) {
+        return new FachadaDominio(idLocal);
+    }
+
+    void registrarJugador(String nombre, String avatar);
+    void confirmarIdRegistro(int id);
+    void crearPartida(DTOS.ConfiguracionPartida ajustes);
+    void prepararDemo(List<Participante> participantes, int idAnfitrion, DTOS.ConfiguracionPartida ajustes);
+    void incorporarPerfilesDemo(PartidaDTO foto);
     CartaDTO jalarCarta();
     boolean marcarCasilla(int idJugador, int posicion) throws CartaNoGritadaException;
     boolean reclamarPremio(int idJugador, Premio metodo);

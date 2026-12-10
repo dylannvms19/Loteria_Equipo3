@@ -22,8 +22,8 @@ public class Loteria_Equipo3 {
     }
 
     private static void iniciar() {
-        List<IDominio.Participante> participantes = List.of(new IDominio.Participante(1, "Jugador 1"),
-                new IDominio.Participante(2, "Jugador 2"));
+        List<IDominio.Participante> participantes = List.of(new IDominio.Participante(1, "Ana"),
+                new IDominio.Participante(2, "Beto"));
         ModeloPartida[] modelos = new ModeloPartida[2];
         Dimension pantalla = Toolkit.getDefaultToolkit().getScreenSize();
         for (int i = 0; i < participantes.size(); i++) {
@@ -49,5 +49,7 @@ public class Loteria_Equipo3 {
             vista.setLocation(x, 20 + (pantalla.width >= 1380 ? 0 : i * 25));
             vista.setVisible(true);
         }
+        modelos[0].prepararEnRed();
+        modelos[0].iniciarGriton();
     }
 }

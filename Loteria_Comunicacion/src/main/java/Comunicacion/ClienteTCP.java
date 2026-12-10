@@ -8,14 +8,19 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 
-/** Programa cada escritura TCP en el ejecutor de salida para conservar el orden fuera de Swing. */
+/**
+ * Programa cada escritura TCP en el ejecutor de salida para conservar el orden
+ * fuera de Swing.
+ */
 public class ClienteTCP implements IObservadorSalida {
+
     private final ExecutorService escrituras = Executors.newSingleThreadExecutor(
             tarea -> new Thread(tarea, "loteria-escritura-tcp"));
     private Socket socket;
     private boolean cancelado;
 
-    public ClienteTCP() { }
+    public ClienteTCP() {
+    }
 
     @Override
     public void update(Envio envio) {
@@ -38,10 +43,11 @@ public class ClienteTCP implements IObservadorSalida {
             salida.write(datos);
             salida.flush();
         } catch (IOException e) {
-            System.err.println("No se pudo enviar a " + envio.getIp() + ":" + envio.getPuerto()
-                    + ": " + e.getMessage());
+            envio.informarFallo(e);
         } finally {
-            synchronized (this) { socket = null; }
+            synchronized (this) {
+                socket = null;
+            }
         }
     }
 

@@ -10,7 +10,7 @@ package Directorio;
  *
  * @author Dylan
  */
-public record DireccionPar(int idPar, String ip, int puerto) {
+public record DireccionPar(int idPar, String ip, int puerto) implements java.io.Serializable {
 
     public DireccionPar {
         if (ip == null || ip.isBlank()) {

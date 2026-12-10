@@ -1,23 +1,26 @@
 package Mensajeria;
 
 import DTOS.PartidaDTO;
+import DTOS.IContenidoMensaje;
 import java.io.Serializable;
 
-/** Contiene una foto de partida, su remitente y el ID de envío local a ese remitente. */
+/** Sobre compartido por los pares y el Directorio central. */
 public class Mensaje implements Serializable {
 
     private int id;
     private int idRemitente;
-    private PartidaDTO partida;
+    private IContenidoMensaje contenido;
 
     public Mensaje() {
     }
 
-    public Mensaje(int id, int idRemitente, PartidaDTO partida) {
+    public Mensaje(int id, int idRemitente, IContenidoMensaje contenido) {
         this.id = id;
         this.idRemitente = idRemitente;
-        this.partida = partida;
+        this.contenido = contenido;
     }
+
+    public IContenidoMensaje getContenido() { return contenido; }
 
     public int getId() {
         return id;
@@ -36,10 +39,10 @@ public class Mensaje implements Serializable {
     }
 
     public PartidaDTO getPartida() {
-        return partida;
+        return contenido instanceof PartidaDTO partida ? partida : null;
     }
 
     public void setPartida(PartidaDTO partida) {
-        this.partida = partida;
+        this.contenido = partida;
     }
 }

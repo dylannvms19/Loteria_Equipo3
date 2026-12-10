@@ -22,15 +22,30 @@ public class EnsambladorPartida {
     public void abrir() {
         final int id = red.getIdLocal();
         // En esta demo el par representa al jugador con el mismo id.
-        IDominio dominio = IDominio.crear(List.of(new IDominio.Participante(1, "Jugador 1"),
-                new IDominio.Participante(2, "Jugador 2")), id == 1);
-        ComunicacionPartida enlace = new ComunicacionPartida(red.getMensajeria());
-        ModeloPartida modelo = conectarModelo(dominio, enlace, id);
+        IDominio dominio = IDominio.crear(List.of(new IDominio.Participante(1, "Ana"),
+                new IDominio.Participante(2, "Beto")), id == 1);
+        abrir(dominio, 1, new ComunicacionPartida(red.getMensajeria()));
+    }
+
+    void abrir(IDominio dominio, int idAnfitrion, ComunicacionPartida enlace) {
+        int id = red.getIdLocal();
+        ModeloPartida modelo = conectarModelo(dominio, enlace, id, idAnfitrion);
 
         ControlPartida control = new ControlPartida(modelo);
-        VistaPartida vista = new VistaPartida(control, "Jugador " + id, id == 1, true);
+        VistaPartida vista = new VistaPartida(control, modelo.getNombreLocal(), id == idAnfitrion, true, modelo.getAvatarLocal());
 
-        modelo.attach(vista);
+        try {
+            modelo.attach(vista);
+            vista.setLocationByPlatform(true);
+            modelo.notificar();
+            enlace.preparar(id, idAnfitrion);
+            vista.setVisible(true);
+        } catch (RuntimeException e) {
+            enlace.cerrar();
+            modelo.detach(vista);
+            vista.dispose();
+            throw e;
+        }
         vista.addWindowListener(new WindowAdapter() {
             @Override
             public void windowClosed(WindowEvent e) {
@@ -38,17 +53,19 @@ public class EnsambladorPartida {
                 new Thread(red::close, "cierre-red").start();
             }
         });
-        vista.setLocation(20 + (id - 1) * 680, 20);
-        modelo.notificar();
-        vista.setVisible(true);
-        enlace.preparar(id);
     }
 
     static ModeloPartida conectarModelo(IDominio dominio, ComunicacionPartida enlace, int id) {
+        return conectarModelo(dominio, enlace, id, 1);
+    }
+
+    static ModeloPartida conectarModelo(IDominio dominio, ComunicacionPartida enlace, int id, int idAnfitrion) {
         ModeloPartida modelo = new ModeloPartida(dominio, enlace, id);
         modelo.prepararEnRed();
-        if (id == 1) {
-            enlace.conectarGriton(new Griton(dominio, modelo));
+        if (id == idAnfitrion) {
+            Griton griton = new Griton(dominio, modelo);
+            griton.cambiarIntervalo(modelo.getIntervalo());
+            enlace.conectarGriton(griton);
         }
         return modelo;
     }

@@ -23,7 +23,10 @@ public class PanelJugadores extends JPanel{
         removeAll();
         for (JugadorDTO jugador : jugadores) {
             JPanel resumen = new JPanel(new BorderLayout(6, 2));
-            resumen.add(new JLabel(jugador.getNombre() + " | " + jugador.getPuntaje() + " puntos" + (jugador.isActivo() ? "" : " (salió)")), BorderLayout.NORTH);
+            JPanel perfil = new JPanel(new FlowLayout(FlowLayout.LEFT, 4, 0));
+            perfil.add(presentacion.AvatarVista.etiqueta(jugador.getAvatar()));
+            perfil.add(new JLabel(jugador.getNombre() + " | " + jugador.getPuntaje() + " puntos" + (jugador.isActivo() ? "" : " (salió)")));
+            resumen.add(perfil, BorderLayout.NORTH);
             JPanel miniatura = new JPanel(new GridLayout(4, 4, 2, 2));
             List<CartaDTO> cartas = jugador.getCartasTabla();
             boolean[] marcas = jugador.getCasillasMarcadas();

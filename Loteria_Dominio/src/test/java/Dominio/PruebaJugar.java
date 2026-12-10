@@ -24,7 +24,37 @@ public final class PruebaJugar {
         incorporarFotoSinRevalidar();
         marcaDeUnaFotoAtrasada();
         agotamientoEnInvitado();
-        System.out.println("7 pruebas de Jugar pasaron.");
+        premiosConfigurados();
+        System.out.println("8 pruebas de Jugar pasaron.");
+    }
+
+    private static void premiosConfigurados() throws Exception {
+        var host = IDominio.paraRegistro(ANA);
+        var invitado = IDominio.paraRegistro(BETO);
+        host.registrarJugador("Ana", "A");
+        invitado.registrarJugador("Beto", "B");
+        var nivel = DTOS.ConfiguracionPartida.Nivel.INTERMEDIO;
+        var soloBuenas = new DTOS.ConfiguracionPartida(nivel, nivel, Set.of());
+        verificar(soloBuenas.premios().equals(Set.of(Premio.BUENAS)), "Se permite configurar solo Buenas");
+        var ajustes = new DTOS.ConfiguracionPartida(nivel, nivel, Set.of(Premio.CENTRO));
+        host.crearPartida(ajustes);
+        var perfiles = List.of(new IDominio.Participante(ANA, "Ana", JugadorDTO.Avatar.A),
+                new IDominio.Participante(BETO, "Beto", JugadorDTO.Avatar.B));
+        host.prepararDemo(perfiles, ANA, ajustes);
+        invitado.prepararDemo(perfiles, ANA, copiarPorRed(host.getEstado()).getConfiguracion());
+        // La foto de prueba deja una fila y el centro completos para ambos reclamos.
+        var foto = host.getEstado();
+        for (var j : foto.getJugadores()) {
+            for (int pos : List.of(0, 1, 2, 3, 5, 6, 9, 10)) j.getCasillasMarcadas()[pos] = true;
+            j.setPremios(Set.of(Premio.CHORRO));
+        }
+        host.incorporarEstadoRemoto(foto);
+        invitado.incorporarEstadoRemoto(copiarPorRed(foto));
+        verificar(!host.reclamarPremio(ANA, Premio.CHORRO) && !invitado.reclamarPremio(BETO, Premio.CHORRO), "Chorro deshabilitado");
+        verificar(jugador(host, ANA).getPuntaje() == 0 && jugador(invitado, BETO).getPuntaje() == 0, "Sin puntos locales ni remotos");
+        verificar(invitado.reclamarPremio(BETO, Premio.CENTRO), "Centro habilitado");
+        host.incorporarEstadoRemoto(copiarPorRed(invitado.getEstado()));
+        verificar(jugador(host, BETO).getPuntaje() == 30 && jugador(invitado, BETO).getPuntaje() == 30, "Centro conserva su puntaje");
     }
 
     private static IDominio partida(boolean anfitrion) {

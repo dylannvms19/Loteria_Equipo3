@@ -5,6 +5,7 @@
 package MVC_JugarPartida;
 
 import DTOS.CartaDTO;
+import DTOS.ConfiguracionPartida;
 import DTOS.JugadorDTO;
 import java.util.List;
 
@@ -23,7 +24,7 @@ public interface IModelo {
     //Obtener la carta actual del baraja 
     CartaDTO getCartaActual();
 
-    //Obtener las cartas ya gritadas del bonche 
+    /** Últimas cartas visibles según la dificultad de la partida. */
     List<CartaDTO> getCartasGritadas();
 
     //Obtener el resumen de los jugadores sin el jugador consultante
@@ -48,6 +49,8 @@ public interface IModelo {
 
     // Intervalo del modo automático, en milisegundos. 
     int getIntervalo();
+
+    ConfiguracionPartida getConfiguracion();
 
     boolean isJugadorActivo();
 }

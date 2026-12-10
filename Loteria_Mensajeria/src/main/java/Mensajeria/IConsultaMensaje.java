@@ -12,6 +12,10 @@ import DTOS.PartidaDTO;
  */
 public interface IConsultaMensaje {
 
+    DTOS.RespuestaRegistroDTO getRespuestaRegistro();
+
+    default DTOS.SesionDemoDTO getSesionDemo() { return null; }
+
     int getRemitente();
 
     PartidaDTO getPartida();

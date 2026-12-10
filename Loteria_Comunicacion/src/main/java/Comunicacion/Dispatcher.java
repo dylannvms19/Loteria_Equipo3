@@ -19,7 +19,12 @@ public class Dispatcher implements IDispatcher {
 
     @Override
     public void enviar(byte[] datos, String ip, int puerto) {
-        Envio envio = new Envio(datos, ip, puerto);
+        enviarConAviso(datos, ip, puerto, System.err::println);
+    }
+
+    @Override
+    public void enviarConAviso(byte[] datos, String ip, int puerto, java.util.function.Consumer<String> alFallar) {
+        Envio envio = new Envio(datos, ip, puerto, alFallar);
         synchronized (colaSalida) {
             if (cerrado) {
                 throw new IllegalStateException("Dispatcher cerrado.");
@@ -46,7 +51,7 @@ public class Dispatcher implements IDispatcher {
             try {
                 observadorSalida.update(envio);
             } catch (RuntimeException e) {
-                System.err.println("Falló el observador de salida: " + e.getMessage());
+                envio.informarFallo(e);
             }
         }
     }

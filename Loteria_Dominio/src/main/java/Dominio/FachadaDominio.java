@@ -16,8 +16,75 @@ import DTOS.PartidaDTO;
  */
 class FachadaDominio implements IDominio {
 
-    private final Partida partida;
     private final List<Carta> catalogo = crearCatalogo();
+    private Partida partida;
+    private int idLocal;
+    private Jugador perfilLocal;
+
+    FachadaDominio(int idLocal) {
+        if (idLocal <= 0) {
+            throw new IllegalArgumentException("El id del jugador debe ser positivo.");
+        }
+        this.idLocal = idLocal;
+    }
+
+    @Override public synchronized void registrarJugador(String nombre, String avatar) {
+        if (existePartidaLocal()) {
+            throw new IllegalStateException("Ya existe una partida local.");
+        }
+        perfilLocal = Jugador.registrar(idLocal, nombre, avatar);
+    }
+
+    @Override public synchronized void confirmarIdRegistro(int id) {
+        if (id == idLocal) return;
+        if (id <= 0 || perfilLocal == null || existePartidaLocal()) {
+            throw new IllegalStateException("No se puede cambiar la identidad de la partida.");
+        }
+        perfilLocal = Jugador.registrar(id, perfilLocal.getNombre(), perfilLocal.getAvatar());
+        idLocal = id;
+    }
+
+    private boolean existePartidaLocal() { return partida != null; }
+
+    @Override public synchronized void crearPartida(DTOS.ConfiguracionPartida ajustes) {
+        if (perfilLocal == null || ajustes == null) {
+            throw new IllegalArgumentException("Se requieren un perfil registrado y ambos ajustes.");
+        }
+        if (existePartidaLocal()) {
+            throw new IllegalStateException("Ya existe una partida local.");
+        }
+        partida = new Partida(perfilLocal, ajustes, new Baraja(catalogo, new Random()));
+    }
+
+    @Override public synchronized void prepararDemo(List<Participante> participantes, int idAnfitrion, DTOS.ConfiguracionPartida ajustes) {
+        var ids = participantes.stream().map(Participante::id).toList();
+        if (perfilLocal == null || ajustes == null || ids.size() < 2 || ids.size() > 4
+                || !ids.contains(idLocal) || !ids.contains(idAnfitrion) || Set.copyOf(ids).size() != ids.size()) {
+            throw new IllegalArgumentException("La demo requiere de dos a cuatro participantes distintos.");
+        }
+        if ((idAnfitrion == idLocal) != existePartidaLocal() || perfilLocal.getTarjeta() != null) {
+            throw new IllegalStateException("El rol o la preparación de la partida no corresponden.");
+        }
+        List<Jugador> jugadores = participantes.stream().sorted(java.util.Comparator.comparingInt(Participante::id))
+                .map(p -> p.id() == idLocal ? perfilLocal : Jugador.registrar(p.id(), p.nombre(), p.avatar().name()))
+                .toList();
+        if (partida == null) {
+            partida = new Partida(perfilLocal, ajustes, null);
+        } else if (!partida.getConfiguracion().equals(ajustes)) {
+            throw new IllegalStateException("Los ajustes publicados difieren de los de la partida.");
+        }
+        partida.prepararTablas(jugadores, new CatalogoTarjetas(catalogo).paraJugadores(ids.size()));
+    }
+
+    @Override public synchronized void incorporarPerfilesDemo(PartidaDTO foto) {
+        if (partida == null) return;
+        for (JugadorDTO dto : foto.getJugadores()) {
+            Jugador jugador = partida.buscarJugador(dto.getId());
+            if (jugador != null) {
+                jugador.completarPerfil(dto.getNombre(), dto.getAvatar());
+            }
+        }
+    }
 
     FachadaDominio(List<Jugador> jugadores, boolean anfitrion, Random azar) {
         List<Tarjeta> tablas = new CatalogoTarjetas(catalogo).paraJugadores(jugadores.size());
@@ -43,27 +110,27 @@ class FachadaDominio implements IDominio {
 
     @Override
     public synchronized CartaDTO jalarCarta() {
-        return dto(partida.jalarCarta());
+        return partida == null ? null : dto(partida.jalarCarta());
     }
 
     @Override
     public synchronized boolean marcarCasilla(int idJugador, int posicion) throws CartaNoGritadaException {
-        return partida.marcarCasilla(idJugador, posicion);
+        return partida != null && partida.marcarCasilla(idJugador, posicion);
     }
 
     @Override
     public synchronized boolean reclamarPremio(int idJugador, Premio metodo) {
-        return partida.reclamarPremio(idJugador, metodo);
+        return partida != null && partida.reclamarPremio(idJugador, metodo);
     }
 
     @Override
     public synchronized boolean abandonarPartida(int idJugador) {
-        return partida.abandonarPartida(idJugador);
+        return partida != null && partida.abandonarPartida(idJugador);
     }
 
     @Override
     public synchronized boolean isFinalizada() {
-        return partida.isFinalizada();
+        return partida != null && partida.isFinalizada();
     }
 
     private CartaDTO dto(Carta carta) {
@@ -74,24 +141,31 @@ class FachadaDominio implements IDominio {
     // La foto contiene las cartas que ya salieron. El orden de la baraja queda en el dominio.
     @Override
     public synchronized PartidaDTO getEstado() {
+        if (partida == null) return new PartidaDTO();
         List<CartaDTO> bonche = partida.getBonche().getCartasPasadas().stream().map(this::dto).toList();
         List<JugadorDTO> jugadores = new ArrayList<>();
         for (Jugador jugador : partida.getJugadores()) {
-            List<CartaDTO> tabla = jugador.getTarjeta().getCartas().stream().map(this::dto).toList();
+            TarjetaJugador tarjeta = jugador.getTarjeta();
+            List<CartaDTO> tabla = tarjeta == null ? List.of() : tarjeta.getCartas().stream().map(this::dto).toList();
             Set<Premio> premios = EnumSet.noneOf(Premio.class);
             for (Premio metodo : Premio.values()) {
                 if (partida.getGanadorMetodo(metodo) == jugador) {
                     premios.add(metodo);
                 }
             }
-            jugadores.add(new JugadorDTO(jugador.getIdJugador(), jugador.getNombre(), tabla,
-                    jugador.getTarjeta().getEstadosCasillas(), jugador.getPuntuaje(), false, jugador.isActivo(), premios));
+            JugadorDTO dto = new JugadorDTO(jugador.getIdJugador(), jugador.getNombre(), tabla,
+                    tarjeta == null ? new boolean[0] : tarjeta.getEstadosCasillas(), jugador.getPuntuaje(), false, jugador.isActivo(), premios);
+            dto.setAvatar(jugador.getAvatar());
+            jugadores.add(dto);
         }
-        return new PartidaDTO(dto(partida.getCartaActual()), bonche, jugadores, partida.getAviso(), isFinalizada(), partida.hayCartas());
+        PartidaDTO foto = new PartidaDTO(dto(partida.getCartaActual()), bonche, jugadores, partida.getAviso(), isFinalizada(), partida.hayCartas());
+        foto.setConfiguracion(partida.getConfiguracion());
+        return foto;
     }
 
     @Override
     public synchronized void incorporarEstadoRemoto(PartidaDTO foto) {
+        if (partida == null || partida.getJugadores().size() < 2) return;
         // Revisamos los tableros antes de cambiar la partida.
         for (JugadorDTO otro : foto.getJugadores()) {
             Jugador jugador = partida.buscarJugador(otro.getId());
@@ -109,6 +183,7 @@ class FachadaDominio implements IDominio {
             }
         }
 
+        incorporarPerfilesDemo(foto);
         List<Carta> historial = new ArrayList<>();
         for (CartaDTO carta : foto.getCartasGritadas()) {
             int id = carta.getId();

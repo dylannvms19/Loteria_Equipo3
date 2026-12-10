@@ -146,8 +146,9 @@ public class PruebaJugarTCP {
 
                 // Al menos tres filas quedan completas antes de extraer la última carta del mazo.
                 while (swing(() -> a.modelo.getPuntaje() == 0)) {
-                    int cartas = swing(() -> a.modelo.getCartasGritadas().size());
-                    esperar(() -> b.modelo.getCartasGritadas().size() == cartas);
+                    int cartas = swing(() -> a.ultima.getCartasGritadas().size());
+                    int cantada = swing(() -> a.modelo.getCartaActual().getId());
+                    esperar(() -> b.modelo.getCartaActual().getId() == cantada);
                     int marca = swing(() -> {
                         var tabla = a.modelo.getCartasTabla();
                         for (int i = 0; i < tabla.size(); i++) {
@@ -180,7 +181,7 @@ public class PruebaJugarTCP {
                             int antes = a.publicaciones;
                             a.control.jalarCarta();
                             verificar(a.publicaciones == antes + 1, "Un anuncio publicado por canto");
-                            verificar(a.modelo.getCartasGritadas().size() == cartas + 1, "Una extracción por canto");
+                            verificar(a.ultima.getCartasGritadas().size() == cartas + 1, "Una extracción por canto");
                         }
                         return null;
                     });

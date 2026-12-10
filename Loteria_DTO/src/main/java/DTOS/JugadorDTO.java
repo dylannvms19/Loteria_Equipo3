@@ -16,14 +16,35 @@ import java.util.Set;
 /** Transporta el tablero ordenado, las marcas, el puntaje y los premios de un jugador. */
 public class JugadorDTO implements Serializable {
 
+    public enum Avatar {
+        A, B, C, D;
+
+        public static Avatar desdeCodigo(String codigo) {
+            for (Avatar avatar : values()) {
+                if (avatar.name().equals(codigo)) return avatar;
+            }
+            throw new IllegalArgumentException("Elige uno de los cuatro avatares.");
+        }
+    }
+
     public enum Premio {
-        CHORRO, CUATRO_ESQUINAS, CENTRO, BUENAS
+        CHORRO("Chorro"), CUATRO_ESQUINAS("Cuatro esquinas"), CENTRO("Centro"), BUENAS("Buenas");
+
+        private final String nombre;
+
+        Premio(String nombre) { this.nombre = nombre; }
+
+        public String nombre() { return nombre; }
     }
 
     private int id;
     private String nombre;
     private List<CartaDTO> cartasTabla;
     private boolean[] casillasMarcadas;
+    private String avatar;
+    public String getAvatar() { return avatar; }
+    public void setAvatar(String avatar) { this.avatar = avatar; }
+
     private int puntaje;
     private boolean confirmarInicio;
     private boolean activo = true;

@@ -4,6 +4,8 @@
  */
 package Dominio;
 
+import DTOS.JugadorDTO.Avatar;
+
 /**
  * Mantiene el nombre, el puntaje y el estado activo de un jugador durante la partida.
  * @author Diego
@@ -18,6 +20,25 @@ class Jugador {
 
     TarjetaJugador getTarjeta() {
         return tarjeta;
+    }
+
+    private String avatar;
+    static Jugador registrar(int id, String nombre, String avatar) {
+        if (nombre == null || nombre.isBlank()) {
+            throw new IllegalArgumentException("Escribe el nombre del jugador.");
+        }
+        Jugador jugador = new Jugador(id, nombre.strip(), 0);
+        jugador.avatar = Avatar.desdeCodigo(avatar).name();
+        return jugador;
+    }
+
+    String getAvatar() { return avatar; }
+
+    void completarPerfil(String nombre, String avatar) {
+        if (this.nombre.isEmpty() && nombre != null && !nombre.isBlank()) {
+            this.nombre = nombre;
+            this.avatar = avatar;
+        }
     }
 
     private int idJugador;
