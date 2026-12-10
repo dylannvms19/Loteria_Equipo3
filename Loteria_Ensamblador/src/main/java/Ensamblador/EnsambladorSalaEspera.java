@@ -65,7 +65,9 @@ public final class EnsambladorSalaEspera {
         enlace.conectarModelo(modelo);
         red.getMensajeria().attach(enlace);
         modelo.notificar();
-        vista.setVisible(true);
+        if (vista.isDisplayable()) {
+            vista.setVisible(true);
+        }
         return vista;
     }
 

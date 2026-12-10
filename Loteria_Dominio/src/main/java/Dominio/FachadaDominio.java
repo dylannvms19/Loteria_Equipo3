@@ -202,7 +202,7 @@ class FachadaDominio implements IDominio, IDominioSalaEspera {
     @Override
     public synchronized JugadorDTO solicitarInicio() {
         if (partida == null || perfilLocal == null || partida.getJugadores().size() < 2
-                || partida.getJugadores().size() > 4 || hayConfirmaciones()) {   // integración: de 2 a 4
+                || partida.getJugadores().size() >= 4 || hayConfirmaciones()) {
             return null;
         }
         perfilLocal.setConfirmarInicio(true);

@@ -85,7 +85,7 @@ public final class VistaSalaEspera extends JFrame implements IVista {
             participantes.addElement(nombre);
         }
 
-        if (confirmados > 0 && confirmados == jugadores.size()) {
+        if (jugadores.size() == 4 || (confirmados > 0 && confirmados == jugadores.size())) {
             controlSalaEspera.cerrar();
             inicioConfirmado = true;
             cerrar();
@@ -109,8 +109,7 @@ public final class VistaSalaEspera extends JFrame implements IVista {
     public void restaurarSala() {
         panelConfirmacion.ocultarPanel();
         lblInicial.setText("Jugadores en la sala");
-        // Integración: el CU2 llega aquí con la sala llena, así que también se permite con 4.
-        btnSolicitarInicio.setEnabled(participantes.size() >= 2 && participantes.size() <= 4);
+        btnSolicitarInicio.setEnabled(participantes.size() >= 2 && participantes.size() < 4);
     }
 
     public boolean isInicioConfirmado() {

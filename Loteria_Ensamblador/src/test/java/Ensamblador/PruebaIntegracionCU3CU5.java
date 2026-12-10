@@ -52,12 +52,7 @@ public class PruebaIntegracionCU3CU5 {
             }
         });
         Thread.sleep(600);
-        check(ventanas("Sala de espera") == 4, "se abrió la sala de espera (CU3) en los 4 pares");
-        edt(() -> sala[1].solicitarInicio());
-        Thread.sleep(1000);
-        edt(() -> { for (int id = 2; id <= N; id++) sala[id].responderInicio(true); });
-        Thread.sleep(2000);
-        check(ventanas("Sala de espera") == 0, "con 4 confirmaciones se cerró la sala en los 4 pares");
+        check(ventanas("Sala de espera") == 0, "la sala llena avanzó sin solicitar ni confirmar");
         check(ventanas("Seleccionar tarjeta") == 4, "se abrió el CU4 en los 4 pares (found message)");
         int[] t = {0, 3, 7, 11, 15};
         edt(() -> { for (int id = 1; id <= N; id++) if (cu4[id] != null) cu4[id].seleccionarTarjeta(t[id]); });
