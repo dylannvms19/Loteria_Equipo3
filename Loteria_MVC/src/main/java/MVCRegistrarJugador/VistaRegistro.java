@@ -25,7 +25,7 @@ public final class VistaRegistro extends JFrame implements IVistaRegistro {
     private final JButton registrar = boton("Entrar al juego");
     private final JButton configurar = boton("Configurar sala");
     private final JButton guardar = boton("Guardar y publicar");
-    private final JButton demo = boton("Continuar a jugar (demo)");
+    private final JButton demo = boton("Ir a sala de espera");
     private final JTextArea aviso = new JTextArea(2, 34);
     private final CardLayout paginas = new CardLayout();
     private final JPanel tarjeta = new JPanel(paginas);

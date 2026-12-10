@@ -1,6 +1,8 @@
 package Dominio;
 
 import DTOS.CartaDTO;
+import DTOS.EstadoUnion;
+import DTOS.JugadorDTO;
 import DTOS.JugadorDTO.Premio;
 import DTOS.PartidaDTO;
 import java.util.List;
@@ -30,6 +32,10 @@ public interface IDominio {
     void crearPartida(DTOS.ConfiguracionPartida ajustes);
     void prepararDemo(List<Participante> participantes, int idAnfitrion, DTOS.ConfiguracionPartida ajustes);
     void incorporarPerfilesDemo(PartidaDTO foto);
+    EstadoUnion registrarSolicitud(JugadorDTO solicitante);
+    EstadoUnion aprobarSolicitud(int idJugador);
+    EstadoUnion rechazarSolicitud(int idJugador);
+    List<JugadorDTO> getSolicitudesPendientes();
     CartaDTO jalarCarta();
     boolean marcarCasilla(int idJugador, int posicion) throws CartaNoGritadaException;
     boolean reclamarPremio(int idJugador, Premio metodo);

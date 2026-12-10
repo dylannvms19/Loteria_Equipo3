@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Random;
 import java.util.EnumSet;
 import DTOS.CartaDTO;
+import DTOS.EstadoUnion;
 import DTOS.JugadorDTO;
 import DTOS.JugadorDTO.Premio;
 import DTOS.PartidaDTO;
@@ -62,8 +63,11 @@ class FachadaDominio implements IDominio {
                 || !ids.contains(idLocal) || !ids.contains(idAnfitrion) || Set.copyOf(ids).size() != ids.size()) {
             throw new IllegalArgumentException("La demo requiere de dos a cuatro participantes distintos.");
         }
-        if ((idAnfitrion == idLocal) != existePartidaLocal() || perfilLocal.getTarjeta() != null) {
-            throw new IllegalStateException("El rol o la preparación de la partida no corresponden.");
+        if (perfilLocal.getTarjeta() != null) {
+            throw new IllegalStateException("La partida ya tiene tablas preparadas.");
+        }
+        if (idAnfitrion == idLocal && !existePartidaLocal()) {
+            throw new IllegalStateException("El anfitrión debe haber creado la partida antes de iniciarla.");
         }
         List<Jugador> jugadores = participantes.stream().sorted(java.util.Comparator.comparingInt(Participante::id))
                 .map(p -> p.id() == idLocal ? perfilLocal : Jugador.registrar(p.id(), p.nombre(), p.avatar().name()))
@@ -163,8 +167,69 @@ class FachadaDominio implements IDominio {
         return foto;
     }
 
+    private Jugador desdeDTO(JugadorDTO dto) {
+        if (dto == null) return null;
+        if (dto.getAvatar() != null && !dto.getAvatar().isBlank()) {
+            return Jugador.registrar(dto.getId(), dto.getNombre(), dto.getAvatar());
+        }
+        return new Jugador(dto.getId(), dto.getNombre(), dto.getPuntaje());
+    }
+
+    private JugadorDTO aDTO(Jugador jugador) {
+        JugadorDTO dto = new JugadorDTO(jugador.getIdJugador(), jugador.getNombre(), List.of(),
+                new boolean[0], jugador.getPuntuaje(), false, jugador.isActivo(), Set.of());
+        dto.setAvatar(jugador.getAvatar());
+        return dto;
+    }
+
+    @Override
+    public synchronized EstadoUnion registrarSolicitud(JugadorDTO solicitante) {
+        if (partida == null) {
+            return EstadoUnion.RECHAZADA;
+        }
+        return partida.registrarSolicitud(desdeDTO(solicitante));
+    }
+
+    @Override
+    public synchronized EstadoUnion aprobarSolicitud(int idJugador) {
+        if (partida == null) {
+            return EstadoUnion.RECHAZADA;
+        }
+        return partida.aprobarSolicitud(idJugador);
+    }
+
+    @Override
+    public synchronized EstadoUnion rechazarSolicitud(int idJugador) {
+        if (partida == null) {
+            return EstadoUnion.RECHAZADA;
+        }
+        return partida.rechazarSolicitud(idJugador);
+    }
+
+    @Override
+    public synchronized List<JugadorDTO> getSolicitudesPendientes() {
+        if (partida == null) {
+            return List.of();
+        }
+        return partida.getSolicitudesPendientes().stream().map(this::aDTO).toList();
+    }
+
     @Override
     public synchronized void incorporarEstadoRemoto(PartidaDTO foto) {
+        if (foto == null) return;
+        boolean esFotoSala = !foto.getJugadores().isEmpty()
+                && foto.getJugadores().stream().allMatch(j -> j.getCartasTabla() == null || j.getCartasTabla().isEmpty());
+        if (esFotoSala) {
+            List<Jugador> remotos = foto.getJugadores().stream().map(this::desdeDTO).toList();
+            if (partida == null) {
+                Jugador base = perfilLocal != null ? perfilLocal : remotos.get(0);
+                DTOS.ConfiguracionPartida cfg = foto.getConfiguracion() != null
+                        ? foto.getConfiguracion() : DTOS.ConfiguracionPartida.PREDETERMINADA;
+                partida = new Partida(base, cfg, null);
+            }
+            partida.incorporarJugadoresSala(remotos, foto.getAviso());
+            return;
+        }
         if (partida == null || partida.getJugadores().size() < 2) return;
         // Revisamos los tableros antes de cambiar la partida.
         for (JugadorDTO otro : foto.getJugadores()) {

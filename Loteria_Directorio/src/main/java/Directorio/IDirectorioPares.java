@@ -13,5 +13,6 @@ public interface IDirectorioPares {
     List<DireccionPar> listarOtros(int idLocal);
     DireccionPar getServidor();
     void setServidor(DireccionPar servidor);
+    boolean agregar(DireccionPar par);
     void reemplazar(Collection<DireccionPar> pares);
 }

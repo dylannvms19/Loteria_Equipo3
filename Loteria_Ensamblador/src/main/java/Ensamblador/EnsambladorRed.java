@@ -8,6 +8,7 @@ import Comunicacion.*;
 
 /** Crea y conecta las instancias. No transporta ni interpreta mensajes. */
 public class EnsambladorRed implements AutoCloseable {
+    private final DireccionPar propia;
     private final IDispatcher dispatcher;
     private final Receptor receptor;
     private final ServidorTCP servidor;
@@ -45,6 +46,7 @@ public class EnsambladorRed implements AutoCloseable {
                 puerto = servidor.getPuertoEscucha();
             }
             var propia = new DireccionPar(id, ip, puerto);
+            this.propia = propia;
             mensajeria = new Mensajeria(propia, dispatcher, directorio, new SerializadorMensajes());
             receptor.attach(mensajeria);
         } catch (RuntimeException e) {
@@ -55,6 +57,9 @@ public class EnsambladorRed implements AutoCloseable {
     }
 
     public int getIdLocal() { return mensajeria.getIdLocal(); }
+    public DireccionPar getPropia() { return new DireccionPar(getIdLocal(), propia.ip(), propia.puerto()); }
+    public IDispatcher getDispatcher() { return dispatcher; }
+    public Receptor getReceptor() { return receptor; }
     public DirectorioPares getDirectorio() { return directorio; }
     public Mensajeria getMensajeria() { return mensajeria; }
 

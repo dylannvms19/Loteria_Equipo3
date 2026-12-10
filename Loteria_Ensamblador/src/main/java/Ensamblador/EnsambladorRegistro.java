@@ -17,10 +17,9 @@ public final class EnsambladorRegistro {
 
                 void continuar() {
                     if (jugando) return;
-                    puente.consultar(() -> {
-                        jugando = true;
-                        vista.dispose();
-                    });
+                    jugando = true;
+                    EnsambladorUnirse.abrirDesdeRegistro(red, dominio, registro);
+                    vista.dispose();
                 }
 
                 @Override public void windowClosed(WindowEvent e) {

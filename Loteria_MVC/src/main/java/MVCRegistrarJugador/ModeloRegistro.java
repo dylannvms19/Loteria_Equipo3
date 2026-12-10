@@ -17,6 +17,9 @@ public final class ModeloRegistro implements IModeloRegistro, IReceptorMensaje {
     private String aviso = "Elige un avatar y escribe tu nombre.";
     private ConfiguracionPartida ajustes;
     private int idAnfitrion;
+    private Directorio.DireccionPar direccionAnfitrion;
+    private String nombreLocal = "";
+    private String avatarLocal = "A";
     private boolean cerrado;
 
     public ModeloRegistro(IDominio dominio, ISalidaRegistro salida) {
@@ -30,6 +33,9 @@ public final class ModeloRegistro implements IModeloRegistro, IReceptorMensaje {
     @Override public String getAviso() { return aviso; }
     public ConfiguracionPartida getAjustes() { return ajustes; }
     public int getIdAnfitrion() { return idAnfitrion; }
+    public Directorio.DireccionPar getDireccionAnfitrion() { return direccionAnfitrion; }
+    public String getNombreLocal() { return nombreLocal; }
+    public String getAvatarLocal() { return avatarLocal; }
 
     public void attach(IVistaRegistro vista) {
         if (!vistas.contains(vista)) vistas.add(vista);
@@ -47,6 +53,8 @@ public final class ModeloRegistro implements IModeloRegistro, IReceptorMensaje {
                 && estado != EstadoRegistro.EN_PREPARACION)) return;
         try {
             dominio.registrarJugador(nombre, avatar);
+            this.nombreLocal = nombre.strip();
+            this.avatarLocal = avatar;
             esperarRespuesta(EstadoRegistro.CONSULTANDO, "Consultando la disponibilidad…");
             salida.solicitarRegistro(nombre.strip(), JugadorDTO.Avatar.valueOf(avatar));
         } catch (IllegalArgumentException | IllegalStateException e) {
@@ -119,6 +127,7 @@ public final class ModeloRegistro implements IModeloRegistro, IReceptorMensaje {
         }
         espera.stop();
         idAnfitrion = respuesta.anfitrion().idPar();
+        direccionAnfitrion = respuesta.anfitrion();
         ajustes = respuesta.ajustes();
         notificar(respuesta.estado(), respuesta.aviso());
     }

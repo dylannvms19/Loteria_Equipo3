@@ -6,6 +6,8 @@ package Dominio;
 
 import java.util.ArrayList;
 import java.util.EnumMap;
+import DTOS.EstadoPartida;
+import DTOS.EstadoUnion;
 import DTOS.JugadorDTO.Premio;
 import java.util.HashSet;
 import java.util.Set;
@@ -20,11 +22,15 @@ class Partida {
 
     private final DTOS.ConfiguracionPartida configuracion;
     private final List<Jugador> jugadores;
+    private final List<SolicitudIngreso> solicitudes = new ArrayList<>();
+    private final int capacidadMaxima = 4;
+    private EstadoPartida estado = EstadoPartida.EN_ESPERA;
 
     Partida(Jugador perfil, DTOS.ConfiguracionPartida ajustes, Baraja baraja) {
         this.jugadores = new ArrayList<>(List.of(perfil));
         this.configuracion = ajustes;
         this.baraja = baraja;
+        this.aviso = "Sala abierta en espera de jugadores (1/" + capacidadMaxima + ").";
     }
 
     DTOS.ConfiguracionPartida getConfiguracion() { return configuracion; }
@@ -60,6 +66,117 @@ class Partida {
         this.jugadores.addAll(jugadores);
         for (int i = 0; i < jugadores.size(); i++) {
             jugadores.get(i).asignarTarjeta(new TarjetaJugador(tablas.get(i), new boolean[16]));
+        }
+        this.estado = EstadoPartida.EN_CURSO;
+    }
+
+    // --- Reglas de negocio de CU2: Solicitar unirse a partida ---
+
+    EstadoPartida getEstadoPartida() {
+        return estado;
+    }
+
+    private boolean admiteSolicitudes() {
+        return estado == EstadoPartida.EN_ESPERA && !finalizada;
+    }
+
+    private boolean estaLlena() {
+        return jugadores.size() >= capacidadMaxima;
+    }
+
+    private SolicitudIngreso buscarSolicitudPendiente(int idJugador) {
+        for (SolicitudIngreso s : solicitudes) {
+            if (s.isPendiente() && s.getSolicitante().getIdJugador() == idJugador) {
+                return s;
+            }
+        }
+        return null;
+    }
+
+    private void cancelarSolicitudesPendientes() {
+        for (SolicitudIngreso s : solicitudes) {
+            if (s.isPendiente()) {
+                s.rechazar();
+            }
+        }
+    }
+
+    EstadoUnion registrarSolicitud(Jugador solicitante) {
+        if (solicitante == null) {
+            return EstadoUnion.RECHAZADA;
+        }
+        if (!admiteSolicitudes()) {
+            return estaLlena() ? EstadoUnion.PARTIDA_LLENA : EstadoUnion.PARTIDA_INICIADA;
+        }
+        if (estaLlena()) {
+            return EstadoUnion.PARTIDA_LLENA;
+        }
+        if (buscarJugador(solicitante.getIdJugador()) != null
+                || buscarSolicitudPendiente(solicitante.getIdJugador()) != null) {
+            return EstadoUnion.RECHAZADA;
+        }
+        solicitudes.add(new SolicitudIngreso(solicitante));
+        setAviso("Nueva solicitud pendiente de " + solicitante.getNombre() + ".");
+        return EstadoUnion.ESPERANDO;
+    }
+
+    EstadoUnion aprobarSolicitud(int idJugador) {
+        if (!admiteSolicitudes()) {
+            return estaLlena() ? EstadoUnion.PARTIDA_LLENA : EstadoUnion.PARTIDA_INICIADA;
+        }
+        if (estaLlena()) {
+            return EstadoUnion.PARTIDA_LLENA;
+        }
+        SolicitudIngreso pendiente = buscarSolicitudPendiente(idJugador);
+        if (pendiente == null) {
+            return EstadoUnion.RECHAZADA;
+        }
+        pendiente.aprobar();
+        Jugador admitido = pendiente.getSolicitante();
+        if (buscarJugador(admitido.getIdJugador()) == null) {
+            jugadores.add(admitido);
+        }
+        if (estaLlena()) {
+            estado = EstadoPartida.LISTA_PARA_INICIAR;
+            cancelarSolicitudesPendientes();
+            setAviso(admitido.getNombre() + " fue aprobado. Partida completa (4/4): iniciando partida...");
+        } else {
+            setAviso(admitido.getNombre() + " fue aprobado (" + jugadores.size() + "/" + capacidadMaxima + ").");
+        }
+        return EstadoUnion.APROBADA;
+    }
+
+    EstadoUnion rechazarSolicitud(int idJugador) {
+        SolicitudIngreso pendiente = buscarSolicitudPendiente(idJugador);
+        if (pendiente == null) {
+            return EstadoUnion.RECHAZADA;
+        }
+        pendiente.rechazar();
+        setAviso("Solicitud de " + pendiente.getSolicitante().getNombre() + " rechazada.");
+        return EstadoUnion.RECHAZADA;
+    }
+
+    List<Jugador> getSolicitudesPendientes() {
+        List<Jugador> lista = new ArrayList<>();
+        for (SolicitudIngreso s : solicitudes) {
+            if (s.isPendiente()) {
+                lista.add(s.getSolicitante());
+            }
+        }
+        return lista;
+    }
+
+    void incorporarJugadoresSala(List<Jugador> remotos, String avisoRemoto) {
+        for (Jugador remoto : remotos) {
+            if (buscarJugador(remoto.getIdJugador()) == null && jugadores.size() < capacidadMaxima) {
+                jugadores.add(remoto);
+            }
+        }
+        if (estaLlena()) {
+            estado = EstadoPartida.LISTA_PARA_INICIAR;
+        }
+        if (avisoRemoto != null && !avisoRemoto.isBlank()) {
+            setAviso(avisoRemoto);
         }
     }
 
