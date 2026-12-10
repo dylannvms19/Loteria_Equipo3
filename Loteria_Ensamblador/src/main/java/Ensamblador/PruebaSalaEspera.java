@@ -26,6 +26,7 @@ public final class PruebaSalaEspera {
         List<DireccionPar> direcciones = new ArrayList<>();
         List<EnsambladorRed> redes = new ArrayList<>();
         List<JFrame> ventanas = new ArrayList<>();
+
         try {
             for (int id = 1; id <= cantidad; id++) {
                 JugadorDTO jugador = new JugadorDTO();
