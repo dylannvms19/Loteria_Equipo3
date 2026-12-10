@@ -1,6 +1,12 @@
 package Ensamblador;
 
 import Comunicacion.ComunicacionUnirse;
+import Comunicacion.ComunicacionSalaEspera;
+import Dominio.IDominioSalaEspera;
+import MVC_SalaEspera.ModeloSalaEspera;
+import MVC_SalaEspera.ControlSalaEspera;
+import MVC_SalaEspera.PanelInicioSala;
+import java.awt.BorderLayout;
 import Comunicacion.DispatcherFactory;
 import Comunicacion.IDispatcher;
 import Comunicacion.Receptor;
@@ -22,7 +28,7 @@ import Mensajeria.ProtocoloUnirse;
 import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
 import java.util.List;
-import javax.swing.Timer;
+
 
 /**
  * Ensamblador dedicado exclusivamente al caso de uso CU2 (Solicitar unirse a partida).
@@ -73,41 +79,40 @@ public class EnsambladorUnirse implements AutoCloseable {
                 ? new VistaAprobacion(ctrl, nombre, avatar)
                 : new VistaUnirse(ctrl, nombre, avatar);
 
-        final boolean[] iniciandoJuego = {false};
+        ComunicacionSalaEspera votos = new ComunicacionSalaEspera(red.getMensajeria());
+        ModeloSalaEspera sala = new ModeloSalaEspera((IDominioSalaEspera) dominio, votos);
+        PanelInicioSala panel = new PanelInicioSala(new ControlSalaEspera(sala));
+        vista.getContentPane().add(panel, BorderLayout.SOUTH);
+        votos.conectarModelo(sala);
+        red.getMensajeria().attach(votos);
+        sala.attach(panel);
 
-        Runnable abrirJuego = () -> {
-            if (iniciandoJuego[0]) return;
+        final boolean[] iniciandoJuego = {false};
+        sala.attach(consulta -> {
+            List<JugadorDTO> jugadores = consulta.getJugadores();
+            if (iniciandoJuego[0] || jugadores.size() < 2
+                    || (!esAnfitrion && mod.getEstado() != DTOS.EstadoUnion.APROBADA)) return;
+            if (jugadores.size() < 4 && !jugadores.stream().allMatch(JugadorDTO::isConfirmarInicio)) return;
+
             iniciandoJuego[0] = true;
+            votos.conectarModelo(null);
+            red.getMensajeria().detach(votos);
             enlace.cerrar();
             red.getReceptor().detach(msj);
-
-            List<IDominio.Participante> participantes = mod.getJugadores().stream()
-                    .map(j -> new IDominio.Participante(
-                            j.getId(),
-                            j.getNombre(),
-                            j.getAvatar() != null && !j.getAvatar().isBlank()
-                                    ? Avatar.desdeCodigo(j.getAvatar()) : Avatar.A))
+            List<IDominio.Participante> participantes = jugadores.stream()
+                    .map(j -> new IDominio.Participante(j.getId(), j.getNombre(), Avatar.desdeCodigo(j.getAvatar())))
                     .toList();
-
-            // Integración CU2 → CU3 → CU4: con la sala llena se pasa a la sala de espera (CU3).
-            // Cuando todos confirman el inicio, la partida queda sin tablas, se abre el CU4
-            // y se le manda su found message (mensajeria.enviar() sin parámetros).
-            new EnsambladorSalaEspera(red).abrir(mod.getJugadores(), () -> {
-                dominio.prepararJugadores(participantes, idAnfitrion, ajustes);
-                EnsambladorIniciarPartida.abrirEnPartida(red, dominio, idAnfitrion);
-                red.getMensajeria().enviar();
-            });
+            dominio.prepararJugadores(participantes, idAnfitrion, ajustes);
             vista.dispose();
-        };
-
-        mod.setAlCompletarCupo(() -> {
-            // Breve pausa en el anfitrión para asegurar que TCP entregue RespuestaUnirse y AvisoIngreso antes de cambiar de vista.
-            int retrasoMs = esAnfitrion ? 350 : 100;
-            Timer t = new Timer(retrasoMs, e -> abrirJuego.run());
-            t.setRepeats(false);
-            t.start();
+            EnsambladorIniciarPartida.abrirEnPartida(red, dominio, idAnfitrion);
+            red.getMensajeria().enviar();
         });
 
+        mod.attach(consulta -> {
+            if (!iniciandoJuego[0] && (esAnfitrion || consulta.getEstado() == DTOS.EstadoUnion.APROBADA)) {
+                sala.notificar();
+            }
+        });
         mod.attach(vista);
         vista.addWindowListener(new WindowAdapter() {
             @Override
@@ -115,6 +120,8 @@ public class EnsambladorUnirse implements AutoCloseable {
                 enlace.cerrar();
                 red.getReceptor().detach(msj);
                 if (!iniciandoJuego[0]) {
+                    votos.conectarModelo(null);
+                    red.getMensajeria().detach(votos);
                     new Thread(red::close, "cierre-unirse").start();
                 }
             }

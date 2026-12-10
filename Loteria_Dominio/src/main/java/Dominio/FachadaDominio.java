@@ -413,7 +413,7 @@ class FachadaDominio implements IDominio, IDominioSalaEspera {
                 }
             }
             JugadorDTO dto = new JugadorDTO(jugador.getIdJugador(), jugador.getNombre(), tabla,
-                    tarjeta == null ? new boolean[0] : tarjeta.getEstadosCasillas(), jugador.getPuntuaje(), false, jugador.isActivo(), premios);
+                    tarjeta == null ? new boolean[0] : tarjeta.getEstadosCasillas(), jugador.getPuntuaje(), jugador.isConfirmarInicio(), jugador.isActivo(), premios);
             dto.setAvatar(jugador.getAvatar());
             jugadores.add(dto);
         }
@@ -469,7 +469,11 @@ class FachadaDominio implements IDominio, IDominioSalaEspera {
         boolean esFotoSala = !foto.getJugadores().isEmpty()
                 && foto.getJugadores().stream().allMatch(j -> j.getCartasTabla() == null || j.getCartasTabla().isEmpty());
         if (esFotoSala) {
-            List<Jugador> remotos = foto.getJugadores().stream().map(this::desdeDTO).toList();
+            List<Jugador> remotos = foto.getJugadores().stream().map(dto -> {
+                Jugador jugador = desdeDTO(dto);
+                jugador.setConfirmarInicio(dto.isConfirmarInicio());
+                return jugador;
+            }).toList();
             if (partida == null) {
                 Jugador base = perfilLocal != null ? perfilLocal : remotos.get(0);
                 DTOS.ConfiguracionPartida cfg = foto.getConfiguracion() != null
