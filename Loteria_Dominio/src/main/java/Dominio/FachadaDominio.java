@@ -10,6 +10,7 @@ import DTOS.EstadoUnion;
 import DTOS.JugadorDTO;
 import DTOS.JugadorDTO.Premio;
 import DTOS.PartidaDTO;
+import DTOS.TarjetaDTO;
 
 /**
  * Esta es la entrada del MVC a las reglas del juego. También arma la foto
@@ -20,6 +21,8 @@ import DTOS.PartidaDTO;
 class FachadaDominio implements IDominio, IDominioSalaEspera {
 
     private final List<Carta> catalogo = crearCatalogo();
+    // CU4: las 16 tarjetas que se pueden escoger.
+    private final CatalogoTarjetas catalogoTarjetas = new CatalogoTarjetas(catalogo);
     private Partida partida;
     private int idLocal;
     private Jugador perfilLocal;
@@ -107,6 +110,18 @@ class FachadaDominio implements IDominio, IDominioSalaEspera {
         List<Tarjeta> tablas = new CatalogoTarjetas(catalogo).paraJugadores(jugadores.size());
         Baraja baraja = anfitrion ? new Baraja(catalogo, azar) : null;
         partida = new Partida(jugadores, tablas, baraja);
+    }
+
+    /**
+     * CU4 (demo independiente, MainIniciarPartida): partida sin tablas para que cada jugador
+     * escoja la suya. En el flujo completo se usa la partida que viene del CU3.
+     */
+    FachadaDominio(List<Jugador> jugadores, boolean anfitrion, Random azar, boolean sinTablas) {
+        if (!sinTablas) {
+            throw new IllegalArgumentException("Para crear con tablas usa el otro constructor.");
+        }
+        Baraja baraja = anfitrion ? new Baraja(catalogo, azar, false) : null;
+        partida = new Partida(jugadores, baraja);
     }
 
     FachadaDominio(List<Jugador> jugadores, int idLocal) {
@@ -257,14 +272,102 @@ class FachadaDominio implements IDominio, IDominioSalaEspera {
      * @return
      */
     private JugadorDTO aDTO(Jugador jugador) {
-        JugadorDTO dto = new JugadorDTO();
-        dto.setId(jugador.getIdJugador());
-        dto.setNombre(jugador.getNombre());
+        // Integración: el CU2 (Unirse) y el CU3 (Solicitar inicio) tenían cada uno su versión.
+        // Se arma como en el CU2 (sin tabla, con avatar) y se conserva la confirmación del CU3.
+        JugadorDTO dto = new JugadorDTO(jugador.getIdJugador(), jugador.getNombre(), List.of(),
+                new boolean[0], jugador.getPuntuaje(), jugador.isConfirmarInicio(), jugador.isActivo(), Set.of());
         dto.setAvatar(jugador.getAvatar());
-        dto.setPuntaje(jugador.getPuntuaje());
-        dto.setActivo(jugador.isActivo());
-        dto.setConfirmarInicio(jugador.isConfirmarInicio());
         return dto;
+    }
+    //--------------------------------------------------------------------------
+    // ---------------- CU4 Iniciar partida ------------------------------------
+    //--------------------------------------------------------------------------
+
+    @Override
+    public synchronized List<TarjetaDTO> getTarjetasDisponibles() {
+        List<TarjetaDTO> tarjetas = new ArrayList<>();
+        for (Tarjeta tarjeta : catalogoTarjetas.getTarjetas()) {
+            List<CartaDTO> cartas = tarjeta.getCartas().stream().map(this::dto).toList();
+            tarjetas.add(new TarjetaDTO(tarjeta.getNumeroTabla(), cartas,
+                    partida.isTarjetaOcupada(tarjeta.getNumeroTabla())));
+        }
+        return tarjetas;
+    }
+
+    @Override
+    public synchronized boolean apartarTarjeta(int idJugador, int idTarjeta) {
+        Tarjeta tarjeta = catalogoTarjetas.buscar(idTarjeta);
+        boolean adjudicada = partida.apartarTarjeta(idJugador, tarjeta);
+        Jugador jugador = partida.buscarJugador(idJugador);
+        if (adjudicada) {
+            partida.setAviso(jugador.getNombre() + " apartó la tarjeta " + idTarjeta + ".");
+        }
+        return adjudicada;
+    }
+
+    @Override
+    public synchronized boolean todosTienenTarjeta() {
+        return partida.todosTienenTarjeta();
+    }
+
+    @Override
+    public synchronized void barajar() {
+        partida.barajar();
+    }
+    
+    //--------------------------------------------------------------------------
+    // ---------------- FIN CU4 Iniciar partida ------------------------------------
+    //--------------------------------------------------------------------------
+
+    /**
+     * CU4 Jos registra la tarjeta que otro par informó para un jugador, donde si dos pares
+     * apartaron la misma tarjeta al mismo tiempo, se la queda el jugador con el id menor
+     * Regresa false si no hay tabla que sincronizar.
+     */
+    private boolean incorporarTarjetaRemota(Jugador jugador, JugadorDTO otro) {
+        if (otro.getCartasTabla() == null || otro.getCartasTabla().isEmpty()) {
+            return false;
+        }
+        Tarjeta remota = buscarPorCartas(otro.getCartasTabla());
+        if (remota == null) {
+            throw new IllegalArgumentException("La tabla recibida no existe en el catálogo.");
+        }
+        if (jugador.tieneTarjeta()) {
+            // Si no coincide, este par ya resolvió el empate a favor de otro jugador.
+            return jugador.getTarjeta().getTarjeta().getNumeroTabla() == remota.getNumeroTabla();
+        }
+        Jugador dueno = duenoDe(remota.getNumeroTabla());
+        if (dueno != null) {
+            if (dueno.getIdJugador() < jugador.getIdJugador()) {
+                return false;
+            }
+            // Se la quitamos al de id mayor para dársela al de id menor
+            dueno.asignarTarjeta(null);
+        }
+        return partida.apartarTarjeta(jugador.getIdJugador(), remota);
+    }
+
+    private Tarjeta buscarPorCartas(List<CartaDTO> cartas) {
+        for (Tarjeta tarjeta : catalogoTarjetas.getTarjetas()) {
+            List<Carta> propias = tarjeta.getCartas();
+            boolean iguales = propias.size() == cartas.size();
+            for (int i = 0; iguales && i < propias.size(); i++) {
+                iguales = propias.get(i).getIdCarta() == cartas.get(i).getId();
+            }
+            if (iguales) {
+                return tarjeta;
+            }
+        }
+        return null;
+    }
+
+    private Jugador duenoDe(int numeroTabla) {
+        for (Jugador jugador : partida.getJugadores()) {
+            if (jugador.tieneTarjeta() && jugador.getTarjeta().getTarjeta().getNumeroTabla() == numeroTabla) {
+                return jugador;
+            }
+        }
+        return null;
     }
 
     private CartaDTO dto(Carta carta) {
@@ -307,12 +410,6 @@ class FachadaDominio implements IDominio, IDominioSalaEspera {
         return new Jugador(dto.getId(), dto.getNombre(), dto.getPuntaje());
     }
 
-    private JugadorDTO aDTO(Jugador jugador) {
-        JugadorDTO dto = new JugadorDTO(jugador.getIdJugador(), jugador.getNombre(), List.of(),
-                new boolean[0], jugador.getPuntuaje(), false, jugador.isActivo(), Set.of());
-        dto.setAvatar(jugador.getAvatar());
-        return dto;
-    }
 
     @Override
     public synchronized EstadoUnion registrarSolicitud(JugadorDTO solicitante) {
@@ -364,11 +461,20 @@ class FachadaDominio implements IDominio, IDominioSalaEspera {
         }
         if (partida == null || partida.getJugadores().size() < 2) return;
         // Revisamos los tableros antes de cambiar la partida.
+        List<JugadorDTO> sincronizables = new ArrayList<>();
+        // CU4: mientras alguien no tiene tarjeta, las fotos pueden venir incompletas o atrasadas.
+        // Cuando todos ya tienen tabla (Jugar), se valida de forma estricta como antes.
+        boolean seleccionEnCurso = !partida.todosTienenTarjeta();
         for (JugadorDTO otro : foto.getJugadores()) {
             Jugador jugador = partida.buscarJugador(otro.getId());
             if (jugador == null) {
                 throw new IllegalArgumentException("Jugador desconocido.");
             }
+            if (seleccionEnCurso && !incorporarTarjetaRemota(jugador, otro)) {
+                // CU4 jos el otro par todavía no conoce la tarjeta de este jugador
+                continue;
+            }
+            sincronizables.add(otro);
             TarjetaJugador tabla = partida.getTarjetaJugador(jugador);
             if (otro.getCartasTabla().size() != 16 || otro.getCasillasMarcadas().length != 16) {
                 throw new IllegalArgumentException("La tabla debe tener 16 casillas.");
@@ -390,12 +496,12 @@ class FachadaDominio implements IDominio, IDominioSalaEspera {
         }
         boolean cantoVigente = partida.incorporarCanto(historial, foto.isHayCartas());
         boolean estabaFinalizada = partida.isFinalizada();
-        for (JugadorDTO otro : foto.getJugadores()) {
+        for (JugadorDTO otro : sincronizables) {
             Jugador jugador = partida.buscarJugador(otro.getId());
             TarjetaJugador tabla = partida.getTarjetaJugador(jugador);
             boolean[] marcas = otro.getCasillasMarcadas();
             for (int i = 0; i < marcas.length; i++) {
-                // Sumamos las marcas aceptadas por el otro par y conservamos las locales.
+                // Sumamos las marcas aceptadas por el otro par y conservamos las locales
                 if (marcas[i]) {
                     tabla.marcarCasilla(i);
                 }

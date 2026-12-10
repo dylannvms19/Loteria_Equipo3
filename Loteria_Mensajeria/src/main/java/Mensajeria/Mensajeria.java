@@ -196,9 +196,9 @@ public class Mensajeria implements ISalidaRegistro, IMensajeria, IReceptorExtern
     }
 
     /**
-     * avisamos a los observadores que hay un estado disponible
-     * hacemos una copia de la lista para evitar errores por si
-     * un observador decide haacer detach mientras se recorre el ciclo
+     * avisamos a los observadores que hay un estado disponible hacemos una
+     * copia de la lista para evitar errores por si un observador decide haacer
+     * detach mientras se recorre el ciclo
      */
     private void notificar() {
         notificar(observador -> observador.update(this));
@@ -234,5 +234,23 @@ public class Mensajeria implements ISalidaRegistro, IMensajeria, IReceptorExtern
 
     private void guardarRecibido(Mensaje mensaje) {
         this.mensajeRecibido = mensaje;
+    }
+
+    @Override
+    public void enviar() {
+        Mensaje mensaje = new Mensaje(siguienteId.getAndIncrement(), idLocal, null);
+        byte[] datos;
+        try {
+            datos = serializador.serializar(mensaje);
+        } catch (IOException e) {
+            throw new IllegalArgumentException("No se pudo serializar el mensaje.", e);
+        }
+        for (DireccionPar destino : resolverDestinos()) {
+            dispatcher.enviar(datos, destino.ip(), destino.puerto());
+        }
+        synchronized (this) {
+            guardarRecibido(mensaje);
+            notificar();
+        }
     }
 }

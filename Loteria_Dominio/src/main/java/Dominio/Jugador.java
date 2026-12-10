@@ -11,8 +11,11 @@ import DTOS.JugadorDTO.Avatar;
  * @author Diego
  */
 class Jugador {
-
-    private TarjetaJugador tarjeta;
+private TarjetaJugador tarjeta;
+private int idJugador;
+    private String nombre;
+    private int puntuaje;
+    private boolean activo= true;
 
     void asignarTarjeta(TarjetaJugador tarjeta) {
         this.tarjeta = tarjeta;
@@ -41,12 +44,18 @@ class Jugador {
         }
     }
 
-    private int idJugador;
-    private String nombre;
-    private int puntuaje;
-    private boolean activo= true;
     private boolean confirmarInicio;
 
+    //--------------------------------------------------------------------------
+    //CASO DE USO JOS
+    //--------------------------------------------------------------------------
+    //Indica si el jugador ya apartó su tarjeta
+    public boolean tieneTarjeta() {
+        return tarjeta != null;
+    }
+    //--------------------------------------------------------------------------
+    //FIN CASO DE USO JOS
+    //--------------------------------------------------------------------------
     public Jugador(int idJugador, String nombre, int puntuaje) {
         this.idJugador = idJugador;
         this.nombre = nombre;

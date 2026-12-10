@@ -14,7 +14,7 @@ import java.util.Random;
  * @author Ori
  */
 class CatalogoTarjetas {
-    private final List<Tarjeta> tarjetas= new ArrayList<>();
+   private final List<Tarjeta> tarjetas= new ArrayList<>();
     
     public CatalogoTarjetas (List<Carta> catalogo){
         for (int i = 0; i < 16; i++) {
@@ -29,6 +29,27 @@ class CatalogoTarjetas {
             
         }
     }
+    //--------------------------------------------------------------------------
+    //CASO DE USO DE JOS
+    //--------------------------------------------------------------------------
+    //las 16 tarjetas que se pueden escoger
+    public List<Tarjeta> getTarjetas() {
+        return List.copyOf(tarjetas);
+    }
+
+    //busca una tarjeta por su número; regresa null si no existe
+    public Tarjeta buscar(int numeroTabla) {
+        for (Tarjeta tarjeta : tarjetas) {
+            if (tarjeta.getNumeroTabla() == numeroTabla) {
+                return tarjeta;
+            }
+        }
+        return null;
+    }
+    //--------------------------------------------------------------------------
+    //FIN CASO DE USO JOS
+    //--------------------------------------------------------------------------
+
     public List<Tarjeta> paraJugadores(int cantidad){
         return List.copyOf(tarjetas.subList(0, cantidad));
     }
