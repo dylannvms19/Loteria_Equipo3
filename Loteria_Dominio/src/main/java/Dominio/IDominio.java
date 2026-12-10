@@ -32,6 +32,8 @@ public interface IDominio {
     void confirmarIdRegistro(int id);
     void crearPartida(DTOS.ConfiguracionPartida ajustes);
     void prepararDemo(List<Participante> participantes, int idAnfitrion, DTOS.ConfiguracionPartida ajustes);
+    /** Integración CU3 → CU4: jugadores de la partida sin tablas, para que cada uno escoja la suya. */
+    void prepararJugadores(List<Participante> participantes, int idAnfitrion, DTOS.ConfiguracionPartida ajustes);
     void incorporarPerfilesDemo(PartidaDTO foto);
     EstadoUnion registrarSolicitud(JugadorDTO solicitante);
     EstadoUnion aprobarSolicitud(int idJugador);

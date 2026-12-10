@@ -1,6 +1,5 @@
 package Ensamblador;
 
-import Comunicacion.ComunicacionPartida;
 import Comunicacion.ComunicacionUnirse;
 import Comunicacion.DispatcherFactory;
 import Comunicacion.IDispatcher;
@@ -9,7 +8,6 @@ import Comunicacion.ServidorTCP;
 import DTOS.ConfiguracionPartida;
 import DTOS.JugadorDTO;
 import DTOS.JugadorDTO.Avatar;
-import DTOS.PartidaDTO;
 import Directorio.DireccionPar;
 import Directorio.DirectorioPares;
 import Dominio.IDominio;
@@ -91,20 +89,14 @@ public class EnsambladorUnirse implements AutoCloseable {
                                     ? Avatar.desdeCodigo(j.getAvatar()) : Avatar.A))
                     .toList();
 
-            dominio.prepararDemo(participantes, idAnfitrion, ajustes);
-
-            ComunicacionPartida enlacePartida = new ComunicacionPartida(red.getMensajeria()) {
-                @Override
-                public void publicar(PartidaDTO estado) {
-                    for (JugadorDTO jugador : estado.getJugadores()) {
-                        if (!jugador.isActivo() && jugador.getId() != red.getIdLocal()) {
-                            red.getDirectorio().quitar(jugador.getId());
-                        }
-                    }
-                    super.publicar(estado);
-                }
-            };
-            new EnsambladorPartida(red).abrir(dominio, idAnfitrion, enlacePartida);
+            // Integración CU2 → CU3 → CU4: con la sala llena se pasa a la sala de espera (CU3).
+            // Cuando todos confirman el inicio, la partida queda sin tablas, se abre el CU4
+            // y se le manda su found message (mensajeria.enviar() sin parámetros).
+            new EnsambladorSalaEspera(red).abrir(mod.getJugadores(), () -> {
+                dominio.prepararJugadores(participantes, idAnfitrion, ajustes);
+                EnsambladorIniciarPartida.abrirEnPartida(red, dominio, idAnfitrion);
+                red.getMensajeria().enviar();
+            });
             vista.dispose();
         };
 

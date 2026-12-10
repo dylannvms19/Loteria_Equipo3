@@ -3,6 +3,7 @@ package Ensamblador;
 import Comunicacion.*;
 import Dominio.IDominio;
 import Griton.Griton;
+import Griton.IGriton;
 import MVC_JugarPartida.*;
 import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
@@ -28,8 +29,19 @@ public class EnsambladorPartida {
     }
 
     void abrir(IDominio dominio, int idAnfitrion, ComunicacionPartida enlace) {
+        abrir(dominio, idAnfitrion, enlace, null, null);
+    }
+
+    /**
+     * Integración CU4 → CU5: abre Jugar usando el gritón que ya creó el CU4.
+     * El modelo de Iniciar partida es quien lo inicia; Jugar solo lo recibe ya conectado.
+     */
+    void abrir(IDominio dominio, int idAnfitrion, ComunicacionPartida enlace,
+            IGriton gritonCU4, ReceptorCartaDiferido receptorCU4) {
         int id = red.getIdLocal();
-        ModeloPartida modelo = conectarModelo(dominio, enlace, id, idAnfitrion);
+        ModeloPartida modelo = gritonCU4 == null
+                ? conectarModelo(dominio, enlace, id, idAnfitrion)
+                : conectarModelo(dominio, enlace, id, idAnfitrion, gritonCU4, receptorCU4);
 
         ControlPartida control = new ControlPartida(modelo);
         VistaPartida vista = new VistaPartida(control, modelo.getNombreLocal(), id == idAnfitrion, true, modelo.getAvatarLocal());
@@ -57,6 +69,18 @@ public class EnsambladorPartida {
 
     static ModeloPartida conectarModelo(IDominio dominio, ComunicacionPartida enlace, int id) {
         return conectarModelo(dominio, enlace, id, 1);
+    }
+
+    static ModeloPartida conectarModelo(IDominio dominio, ComunicacionPartida enlace, int id, int idAnfitrion,
+            IGriton griton, ReceptorCartaDiferido receptor) {
+        ModeloPartida modelo = new ModeloPartida(dominio, enlace, id);
+        modelo.prepararEnRed();
+        if (id == idAnfitrion) {
+            receptor.conectar(modelo);
+            griton.cambiarIntervalo(modelo.getIntervalo());
+            enlace.conectarGriton(griton);
+        }
+        return modelo;
     }
 
     static ModeloPartida conectarModelo(IDominio dominio, ComunicacionPartida enlace, int id, int idAnfitrion) {

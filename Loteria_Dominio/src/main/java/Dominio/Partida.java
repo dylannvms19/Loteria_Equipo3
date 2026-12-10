@@ -70,6 +70,26 @@ class Partida {
         this.estado = EstadoPartida.EN_CURSO;
     }
 
+    /**
+     * Integración CU3 → CU4: deja en la partida a los jugadores que confirmaron el inicio,
+     * todavía sin tabla. Cada uno aparta la suya en el CU4 (Iniciar partida).
+     */
+    void prepararJugadores(List<Jugador> jugadores) {
+        if (jugadores.size() < 2 || jugadores.size() > 4) {
+            throw new IllegalArgumentException("Se necesitan entre 2 y 4 jugadores.");
+        }
+        Set<Integer> ids = new HashSet<>();
+        for (Jugador jugador : jugadores) {
+            if (!ids.add(jugador.getIdJugador())) {
+                throw new IllegalArgumentException("Id de jugador repetido.");
+            }
+        }
+        this.jugadores.clear();
+        this.jugadores.addAll(jugadores);
+        this.estado = EstadoPartida.EN_CURSO;
+        setAviso("Seleccionando tarjetas.");
+    }
+
     // --- Reglas de negocio de CU2: Solicitar unirse a partida ---
 
     EstadoPartida getEstadoPartida() {

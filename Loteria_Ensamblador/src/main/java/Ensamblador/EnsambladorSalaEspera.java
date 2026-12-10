@@ -21,7 +21,26 @@ public final class EnsambladorSalaEspera {
         this.red = red;
     }
 
+    /** Prueba independiente del CU3: al confirmar el inicio abre Jugar con un dominio nuevo. */
     public VistaSalaEspera abrir(List<JugadorDTO> jugadores) {
+        return abrir(jugadores, () -> {
+            List<IDominio.Participante> participantes = new ArrayList<>();
+            for (JugadorDTO jugador : jugadores) {
+                participantes.add(new IDominio.Participante(jugador.getId(), jugador.getNombre(),
+                        jugador.getAvatar() == null ? null : JugadorDTO.Avatar.valueOf(jugador.getAvatar())));
+            }
+            int anfitrion = participantes.getFirst().id();
+            IDominio partida = IDominio.crear(participantes, red.getIdLocal() == anfitrion);
+            new EnsambladorPartida(red).abrir(partida, anfitrion,
+                    new ComunicacionPartida(red.getMensajeria()));
+        });
+    }
+
+    /**
+     * Integración: abre la sala de espera y, cuando todos confirman el inicio,
+     * ejecuta lo que sigue (el CU4 Iniciar partida).
+     */
+    public VistaSalaEspera abrir(List<JugadorDTO> jugadores, Runnable alConfirmarInicio) {
         IDominioSalaEspera dominio = IDominioSalaEspera.crear(jugadores, red.getIdLocal());
         ComunicacionSalaEspera enlace = new ComunicacionSalaEspera(red.getMensajeria());
        
@@ -36,17 +55,7 @@ public final class EnsambladorSalaEspera {
                 red.getMensajeria().detach(enlace);
                 enlace.conectarModelo(null);
                 if (vista.isInicioConfirmado()) {
-            
-                    List<IDominio.Participante> participantes = new ArrayList<>();
-                    for (JugadorDTO jugador : jugadores) {
-                        participantes.add(new IDominio.Participante(jugador.getId(), jugador.getNombre(),
-                                jugador.getAvatar() == null ? null : JugadorDTO.Avatar.valueOf(jugador.getAvatar())));
-                    }
-                    
-                    int anfitrion = participantes.getFirst().id();
-                    IDominio partida = IDominio.crear(participantes, red.getIdLocal() == anfitrion);
-                    new EnsambladorPartida(red).abrir(partida, anfitrion,
-                            new ComunicacionPartida(red.getMensajeria()));
+                    alConfirmarInicio.run();
                 } else {
                     red.close();
                 }

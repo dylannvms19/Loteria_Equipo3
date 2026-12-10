@@ -80,6 +80,9 @@ public class ModeloIniciarPartida implements IModeloIniciarPartida{
             aviso = "Escoge tu tarjeta con las flechas y pulsa Listo.";
         }
         notificar();
+        // Cada par termina el caso de uso anterior en un momento distinto: publica lo que sabe
+        // para que quien ya apartó tarjeta se la vuelva a mandar (ver actualizar(partida)).
+        comunicacion.publicar(dominio.getEstado());
     }
 
     /** Otro par apartó una tarjeta: se incorpora su foto y se refresca la vista. */
@@ -90,17 +93,30 @@ public class ModeloIniciarPartida implements IModeloIniciarPartida{
         try {
             dominio.incorporarEstadoRemoto(partida);
         } catch (IllegalArgumentException e) {
-            aviso = "Se ignoró un mensaje inválido: " + e.getMessage();
-            notificar();
+            if (!listoParaIniciar) {
+                aviso = "Se ignoró un mensaje inválido: " + e.getMessage();
+                notificar();
+            }
+            // Si ya todos tienen tarjeta, la foto venía atrasada y no hace falta avisar.
             return;
         }
-        jugador = buscarJugador(dominio.getEstado(), jugador.getId());
+        PartidaDTO local = dominio.getEstado();
+        jugador = buscarJugador(local, jugador.getId());
         if (tarjetaSeleccionada != null && jugador.getCartasTabla().isEmpty()) {
             // Dos pares apartaron la misma tarjeta a la vez y la conservó el de id menor.
             aviso = "Otro jugador apartó la tarjeta " + tarjetaSeleccionada.getId()
                     + " al mismo tiempo. Escoge otra.";
             tarjetaSeleccionada = null;
             seleccionHabilitada = true;
+        } else if (tarjetaSeleccionada == null && !seleccionHabilitada) {
+            // Si ya llegó la foto de otro par, la selección empezó aunque a este par
+            // no le haya llegado el aviso de inicio.
+            seleccionHabilitada = true;
+            aviso = "Escoge tu tarjeta con las flechas y pulsa Listo.";
+        }
+        if (tarjetasApartadas(partida) < tarjetasApartadas(local)) {
+            // El otro par sabe menos que este (abrió su CU4 después): se le reenvía lo que se sabe.
+            comunicacion.publicar(local);
         }
         cargarTarjetas();
         revisarInicio();
@@ -203,6 +219,12 @@ public class ModeloIniciarPartida implements IModeloIniciarPartida{
     }
 
     // ---------------- Auxiliares ----------------
+
+    /** Cuántos jugadores ya tienen tarjeta según una foto (los que no, viajan sin tabla). */
+    private static int tarjetasApartadas(PartidaDTO partida) {
+        return (int) partida.getJugadores().stream()
+                .filter(j -> j.getCartasTabla() != null && !j.getCartasTabla().isEmpty()).count();
+    }
 
     private TarjetaDTO buscarTarjeta(int idTarjeta) {
         for (TarjetaDTO tarjeta : tarjetas) {

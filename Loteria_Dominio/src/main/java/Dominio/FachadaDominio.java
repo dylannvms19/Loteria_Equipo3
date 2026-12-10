@@ -94,6 +94,26 @@ class FachadaDominio implements IDominio, IDominioSalaEspera {
     }
 
     @Override
+    public synchronized void prepararJugadores(List<Participante> participantes, int idAnfitrion, DTOS.ConfiguracionPartida ajustes) {
+        var ids = participantes.stream().map(Participante::id).toList();
+        if (perfilLocal == null || ids.size() < 2 || ids.size() > 4
+                || !ids.contains(idLocal) || !ids.contains(idAnfitrion) || Set.copyOf(ids).size() != ids.size()) {
+            throw new IllegalArgumentException("La partida requiere de dos a cuatro participantes distintos.");
+        }
+        List<Jugador> jugadores = participantes.stream().sorted(java.util.Comparator.comparingInt(Participante::id))
+                .map(p -> p.id() == idLocal ? perfilLocal
+                        : Jugador.registrar(p.id(), p.nombre(), p.avatar() == null ? "A" : p.avatar().name()))
+                .toList();
+        DTOS.ConfiguracionPartida configuracion = ajustes != null ? ajustes : DTOS.ConfiguracionPartida.PREDETERMINADA;
+        if (partida == null) {
+            // Solo el anfitrión tiene baraja; los demás reciben las cartas por la red.
+            Baraja baraja = idAnfitrion == idLocal ? new Baraja(catalogo, new Random()) : null;
+            partida = new Partida(perfilLocal, configuracion, baraja);
+        }
+        partida.prepararJugadores(jugadores);
+    }
+
+    @Override
     public synchronized void incorporarPerfilesDemo(PartidaDTO foto) {
         if (partida == null) {
             return;
@@ -182,7 +202,7 @@ class FachadaDominio implements IDominio, IDominioSalaEspera {
     @Override
     public synchronized JugadorDTO solicitarInicio() {
         if (partida == null || perfilLocal == null || partida.getJugadores().size() < 2
-                || partida.getJugadores().size() >= 4 || hayConfirmaciones()) {
+                || partida.getJugadores().size() > 4 || hayConfirmaciones()) {   // integración: de 2 a 4
             return null;
         }
         perfilLocal.setConfirmarInicio(true);
