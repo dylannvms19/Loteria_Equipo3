@@ -45,6 +45,7 @@ class Jugador {
     private String nombre;
     private int puntuaje;
     private boolean activo= true;
+    private boolean confirmarInicio;
 
     public Jugador(int idJugador, String nombre, int puntuaje) {
         this.idJugador = idJugador;
@@ -68,6 +69,14 @@ class Jugador {
         return activo; 
     }
     
+    boolean isConfirmarInicio() {
+        return confirmarInicio;
+    }
+
+    void setConfirmarInicio(boolean confirmarInicio) {
+        this.confirmarInicio = confirmarInicio;
+    }
+
     void sumarPuntos(int puntos) { 
         puntuaje += puntos; 
     }
