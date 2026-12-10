@@ -11,12 +11,10 @@ import DTOS.JugadorDTO.Premio;
 import DTOS.PartidaDTO;
 
 /**
- * Esta es la entrada del MVC a las reglas del juego. También arma la foto
- * pública e incorpora la que llega del otro par
- *
+ * Esta es la entrada del MVC a las reglas del juego. También arma la foto pública e incorpora la que llega del otro par
  * @author ori
  */
-class FachadaDominio implements IDominio, IDominioSalaEspera {
+class FachadaDominio implements IDominio {
 
     private final List<Carta> catalogo = crearCatalogo();
     private Partida partida;
@@ -30,19 +28,15 @@ class FachadaDominio implements IDominio, IDominioSalaEspera {
         this.idLocal = idLocal;
     }
 
-    @Override
-    public synchronized void registrarJugador(String nombre, String avatar) {
+    @Override public synchronized void registrarJugador(String nombre, String avatar) {
         if (existePartidaLocal()) {
             throw new IllegalStateException("Ya existe una partida local.");
         }
         perfilLocal = Jugador.registrar(idLocal, nombre, avatar);
     }
 
-    @Override
-    public synchronized void confirmarIdRegistro(int id) {
-        if (id == idLocal) {
-            return;
-        }
+    @Override public synchronized void confirmarIdRegistro(int id) {
+        if (id == idLocal) return;
         if (id <= 0 || perfilLocal == null || existePartidaLocal()) {
             throw new IllegalStateException("No se puede cambiar la identidad de la partida.");
         }
@@ -50,12 +44,9 @@ class FachadaDominio implements IDominio, IDominioSalaEspera {
         idLocal = id;
     }
 
-    private boolean existePartidaLocal() {
-        return partida != null;
-    }
+    private boolean existePartidaLocal() { return partida != null; }
 
-    @Override
-    public synchronized void crearPartida(DTOS.ConfiguracionPartida ajustes) {
+    @Override public synchronized void crearPartida(DTOS.ConfiguracionPartida ajustes) {
         if (perfilLocal == null || ajustes == null) {
             throw new IllegalArgumentException("Se requieren un perfil registrado y ambos ajustes.");
         }
@@ -65,8 +56,7 @@ class FachadaDominio implements IDominio, IDominioSalaEspera {
         partida = new Partida(perfilLocal, ajustes, new Baraja(catalogo, new Random()));
     }
 
-    @Override
-    public synchronized void prepararDemo(List<Participante> participantes, int idAnfitrion, DTOS.ConfiguracionPartida ajustes) {
+    @Override public synchronized void prepararDemo(List<Participante> participantes, int idAnfitrion, DTOS.ConfiguracionPartida ajustes) {
         var ids = participantes.stream().map(Participante::id).toList();
         if (perfilLocal == null || ajustes == null || ids.size() < 2 || ids.size() > 4
                 || !ids.contains(idLocal) || !ids.contains(idAnfitrion) || Set.copyOf(ids).size() != ids.size()) {
@@ -86,11 +76,8 @@ class FachadaDominio implements IDominio, IDominioSalaEspera {
         partida.prepararTablas(jugadores, new CatalogoTarjetas(catalogo).paraJugadores(ids.size()));
     }
 
-    @Override
-    public synchronized void incorporarPerfilesDemo(PartidaDTO foto) {
-        if (partida == null) {
-            return;
-        }
+    @Override public synchronized void incorporarPerfilesDemo(PartidaDTO foto) {
+        if (partida == null) return;
         for (JugadorDTO dto : foto.getJugadores()) {
             Jugador jugador = partida.buscarJugador(dto.getId());
             if (jugador != null) {
@@ -103,15 +90,6 @@ class FachadaDominio implements IDominio, IDominioSalaEspera {
         List<Tarjeta> tablas = new CatalogoTarjetas(catalogo).paraJugadores(jugadores.size());
         Baraja baraja = anfitrion ? new Baraja(catalogo, azar) : null;
         partida = new Partida(jugadores, tablas, baraja);
-    }
-
-    FachadaDominio(List<Jugador> jugadores, int idLocal) {
-        this(jugadores, false, new Random());
-        this.idLocal = idLocal;
-        perfilLocal = partida.buscarJugador(idLocal);
-        if (perfilLocal == null) {
-            throw new IllegalArgumentException("El jugador local no pertenece a la partida.");
-        }
     }
 
     private List<Carta> crearCatalogo() {
@@ -155,114 +133,6 @@ class FachadaDominio implements IDominio, IDominioSalaEspera {
         return partida != null && partida.isFinalizada();
     }
 
-    /**
-     * El jugador local solicita el inicio si hay dos o tres participantes.
-     *
-     * @return
-     */
-    @Override
-    public synchronized JugadorDTO solicitarInicio() {
-        if (partida == null || perfilLocal == null || partida.getJugadores().size() < 2
-                || partida.getJugadores().size() >= 4 || hayConfirmaciones()) {
-            return null;
-        }
-        perfilLocal.setConfirmarInicio(true);
-        return aDTO(perfilLocal);
-    }
-
-    /**
-     * manda la alerta de responder el inicio despues de que alguien mando una
-     * peticion, se utiliza el metodo actualizar para que la respuesta actualice
-     * el dominio local
-     *
-     * @param confirmarInicio
-     * @return
-     */
-    @Override
-    public synchronized JugadorDTO responderInicio(boolean confirmarInicio) {
-        if (partida == null || perfilLocal == null || !hayConfirmaciones() || perfilLocal.isConfirmarInicio()) {
-            return null;
-        }
-        JugadorDTO respuesta = aDTO(perfilLocal);
-        respuesta.setConfirmarInicio(confirmarInicio);
-        actualizar(respuesta);
-        return respuesta;
-    }
-
-    /**
-     * se utiliza para refrescar el dominio local, despues de responder una
-     * confirmacion de inicio
-     *
-     * @param jugador
-     */
-    @Override
-    public synchronized void actualizar(JugadorDTO jugador) {
-        Jugador registrado = partida == null ? null : partida.buscarJugador(jugador.getId());
-        if (registrado == null) {
-            return;
-        }
-        if (jugador.isConfirmarInicio()) {
-            registrado.setConfirmarInicio(true);
-        } else {
-            for (Jugador participante : partida.getJugadores()) {
-                participante.setConfirmarInicio(false);
-            }
-        }
-    }
-
-    /**
-     * devuelve la lista de los jugadores que existen en la sesion
-     *
-     * @return
-     */
-    @Override
-    public synchronized List<JugadorDTO> getJugadores() {
-        if (partida == null) {
-            return List.of();
-        }
-        List<JugadorDTO> jugadores = new ArrayList<>();
-        for (Jugador jugador : partida.getJugadores()) {
-            jugadores.add(aDTO(jugador));
-        }
-        return jugadores;
-    }
-
-    /**
-     * devuelve el jugador local que esta en la sesion
-     *
-     * @return
-     */
-    @Override
-    public synchronized JugadorDTO getJugadorLocal() {
-        return perfilLocal == null ? null : aDTO(perfilLocal);
-    }
-
-    private boolean hayConfirmaciones() {
-        for (Jugador jugador : partida.getJugadores()) {
-            if (jugador.isConfirmarInicio()) {
-                return true;
-            }
-        }
-        return false;
-    }
-
-    /**
-     * adaptador que transforma un jugador normal para enviarlo como dto
-     *
-     * @param jugador
-     * @return
-     */
-    private JugadorDTO aDTO(Jugador jugador) {
-        JugadorDTO dto = new JugadorDTO();
-        dto.setId(jugador.getIdJugador());
-        dto.setNombre(jugador.getNombre());
-        dto.setAvatar(jugador.getAvatar());
-        dto.setPuntaje(jugador.getPuntuaje());
-        dto.setActivo(jugador.isActivo());
-        dto.setConfirmarInicio(jugador.isConfirmarInicio());
-        return dto;
-    }
-
     private CartaDTO dto(Carta carta) {
         return carta == null ? null
                 : new CartaDTO(carta.getIdCarta(), carta.getNombre(), carta.getImagenRuta());
@@ -271,9 +141,7 @@ class FachadaDominio implements IDominio, IDominioSalaEspera {
     // La foto contiene las cartas que ya salieron. El orden de la baraja queda en el dominio.
     @Override
     public synchronized PartidaDTO getEstado() {
-        if (partida == null) {
-            return new PartidaDTO();
-        }
+        if (partida == null) return new PartidaDTO();
         List<CartaDTO> bonche = partida.getBonche().getCartasPasadas().stream().map(this::dto).toList();
         List<JugadorDTO> jugadores = new ArrayList<>();
         for (Jugador jugador : partida.getJugadores()) {
@@ -297,9 +165,7 @@ class FachadaDominio implements IDominio, IDominioSalaEspera {
 
     @Override
     public synchronized void incorporarEstadoRemoto(PartidaDTO foto) {
-        if (partida == null || partida.getJugadores().size() < 2) {
-            return;
-        }
+        if (partida == null || partida.getJugadores().size() < 2) return;
         // Revisamos los tableros antes de cambiar la partida.
         for (JugadorDTO otro : foto.getJugadores()) {
             Jugador jugador = partida.buscarJugador(otro.getId());
