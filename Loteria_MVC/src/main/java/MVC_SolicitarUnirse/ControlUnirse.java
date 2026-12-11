@@ -1,6 +1,11 @@
 package MVC_SolicitarUnirse;
 
-/** Recibe eventos de las vistas de CU2 y delega exclusivamente a ModeloUnirse. */
+import DTOS.EstadoUnion;
+import DTOS.JugadorDTO;
+import MVC_IniciarPartida.ControlIniciarPartida;
+import MVC_SalaEspera.IModelo;
+import java.util.List;
+
 public class ControlUnirse {
 
     private final ModeloUnirse modelo;
@@ -10,6 +15,55 @@ public class ControlUnirse {
             throw new IllegalArgumentException("El control requiere un ModeloUnirse.");
         }
         this.modelo = modelo;
+    }
+
+    private VistaUnirseBase vista;
+    private boolean anfitrion;
+    private boolean avanzando;
+    private ControlIniciarPartida controlSeleccion;
+
+    public void conectarSeleccion(ControlIniciarPartida controlSeleccion) {
+        this.controlSeleccion = controlSeleccion;
+    }
+
+    public boolean puedePasarASeleccion(List<JugadorDTO> jugadores) {
+        return !avanzando && jugadores.size() >= 2
+                && (anfitrion || modelo.getEstado() == EstadoUnion.APROBADA)
+                && (jugadores.size() == 4 || jugadores.stream().allMatch(JugadorDTO::isConfirmarInicio));
+    }
+
+    public void conectarSala(VistaUnirseBase vista, boolean anfitrion) {
+        this.vista = vista;
+        this.anfitrion = anfitrion;
+    }
+
+    public void iniciar() {
+        modelo.notificar();
+        vista.setLocationRelativeTo(null);
+        vista.setVisible(true);
+    }
+
+    public void cerrar() {
+        vista.dispose();
+    }
+
+    public boolean estaAvanzando() {
+        return avanzando;
+    }
+
+    public void revisarCupo(IModelo sala) {
+        if (sala.getJugadores().size() == 4) {
+            pasarASeleccion(sala.getJugadores());
+        }
+    }
+
+    public void pasarASeleccion(List<JugadorDTO> jugadores) {
+        if (controlSeleccion == null || avanzando) {
+            return;
+        }
+        avanzando = true;
+        cerrar();
+        controlSeleccion.iniciar();
     }
 
     public void solicitarUnirse() {

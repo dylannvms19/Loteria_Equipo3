@@ -87,15 +87,7 @@ public class EnsambladorIniciarPartida {
     // Integración CU1 → CU2 → CU3 → CU4 → CU5
     // -------------------------------------------------------------------------
 
-    /**
-     * Abre el CU4 con el dominio de la partida real (el que viene del registro, unirse y
-     * sala de espera). Cuando todos tienen tarjeta, cierra esta pantalla y abre Jugar con el
-     * mismo dominio y el mismo gritón; después el modelo del CU4 baraja e inicia al gritón,
-     * como indica su diagrama de secuencia.
-     *
-     * Quien llama (el CU3) debe enviar después el found message con {@code mensajeria.enviar()}.
-     */
-    public static VistaIniciarPartida abrirEnPartida(EnsambladorRed red, IDominio dominio, int idAnfitrion) {
+    public static ControlIniciarPartida prepararEnPartida(EnsambladorRed red, IDominio dominio, int idAnfitrion) {
         final int id = red.getIdLocal();
         final boolean anfitrion = id == idAnfitrion;
 
@@ -110,24 +102,18 @@ public class EnsambladorIniciarPartida {
         VistaIniciarPartida vista = new VistaIniciarPartida(control, nombre + (anfitrion ? " (anfitrión)" : ""));
         modelo.attach(vista);
 
-        final boolean[] jugando = {false};
-        // Observa al modelo: cuando todos tienen tarjeta pasa a Jugar. Se notifica antes de que el
-        // modelo inicie al gritón, así las cartas ya encuentran abierta la pantalla de Jugar.
         modelo.attach(consulta -> {
-            if (jugando[0] || !modelo.isListoParaIniciar()) {
-                return;
+            if (!control.estaJugando() && modelo.isListoParaIniciar()) {
+                control.conectarJuego(new EnsambladorPartida(red)
+                        .preparar(dominio, idAnfitrion, enlaceJugar(red), griton, receptor));
             }
-            jugando[0] = true;
-            modelo.detach(vista);
-            red.getMensajeria().detach(comunicacion);
-            vista.dispose();
-            new EnsambladorPartida(red).abrir(dominio, idAnfitrion, enlaceJugar(red), griton, receptor);
         });
+        control.conectarSeleccion(vista, red.getMensajeria(), comunicacion);
 
         vista.addWindowListener(new WindowAdapter() {
             @Override
             public void windowClosed(WindowEvent e) {
-                if (jugando[0]) {
+                if (control.estaJugando()) {
                     return;
                 }
                 // El jugador cerró la ventana sin terminar la selección.
@@ -138,9 +124,7 @@ public class EnsambladorIniciarPartida {
                 new Thread(red::close, "cierre-red").start();
             }
         });
-        vista.setLocationByPlatform(true);
-        vista.setVisible(true);
-        return vista;
+        return control;
     }
 
     /** Igual que en Unirse: si un jugador abandona, deja de recibir mensajes. */

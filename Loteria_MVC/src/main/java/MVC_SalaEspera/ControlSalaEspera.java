@@ -1,8 +1,25 @@
 package MVC_SalaEspera;
 
+import DTOS.JugadorDTO;
+import MVC_SolicitarUnirse.ControlUnirse;
+
 public final class ControlSalaEspera {
 
     private final ModeloSalaEspera modelo;
+    private ControlUnirse controlIngresos;
+
+    public void conectarIngresos(ControlUnirse controlIngresos) {
+        this.controlIngresos = controlIngresos;
+        modelo.attach(this::revisarConfirmaciones);
+    }
+
+    private void revisarConfirmaciones(IModelo sala) {
+        var jugadores = sala.getJugadores();
+        if (jugadores.size() >= 2 && jugadores.size() < 4
+                && jugadores.stream().allMatch(JugadorDTO::isConfirmarInicio)) {
+            cerrar();
+        }
+    }
 
     public ControlSalaEspera(ModeloSalaEspera modelo) {
         this.modelo = modelo;
@@ -17,6 +34,8 @@ public final class ControlSalaEspera {
     }
 
     public void cerrar() {
-        // TODO: Conectar el controlador de Escoger Tarjeta  para completar la salida del CU3
+        if (controlIngresos != null) {
+            controlIngresos.pasarASeleccion(modelo.getJugadores());
+        }
     }
 }

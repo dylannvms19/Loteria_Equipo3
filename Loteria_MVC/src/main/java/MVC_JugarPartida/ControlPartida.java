@@ -1,9 +1,10 @@
 package MVC_JugarPartida;
 
 import DTOS.JugadorDTO.Premio;
+import Comunicacion.ComunicacionPartida;
 
 /**
- * La vista comunica acciones al control; el control solo conoce al modelo.
+ * Recibe las acciones de juego y coordina la apertura de la vista.
  */
 public class ControlPartida {
 
@@ -11,6 +12,37 @@ public class ControlPartida {
 
     public ControlPartida(ModeloPartida modelo) {
         this.modelo = modelo;
+    }
+
+    private VistaPartida vista;
+    private ComunicacionPartida enlace;
+    private int idLocal;
+    private int idAnfitrion;
+
+    public void conectarVista(VistaPartida vista, ComunicacionPartida enlace, int idLocal, int idAnfitrion) {
+        this.vista = vista;
+        this.enlace = enlace;
+        this.idLocal = idLocal;
+        this.idAnfitrion = idAnfitrion;
+    }
+
+    public void iniciar() {
+        try {
+            modelo.attach(vista);
+            vista.setLocationByPlatform(true);
+            modelo.notificar();
+            enlace.preparar(idLocal, idAnfitrion);
+            vista.setVisible(true);
+        } catch (RuntimeException e) {
+            enlace.cerrar();
+            modelo.detach(vista);
+            cerrar();
+            throw e;
+        }
+    }
+
+    public void cerrar() {
+        vista.dispose();
     }
 
     public void jalarCarta() {

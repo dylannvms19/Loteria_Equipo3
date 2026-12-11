@@ -2,40 +2,45 @@ package Ensamblador;
 
 import Dominio.IDominio;
 import MVCRegistrarJugador.*;
+import DTOS.EstadoRegistro;
 import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
 
 public final class EnsambladorRegistro {
+
     public static void abrir(EnsambladorRed red) {
         try {
             var dominio = IDominio.paraRegistro(red.getIdLocal());
             var registro = new ModeloRegistro(dominio, red.getMensajeria());
             var puente = new PuenteDemo(red, dominio, registro);
-            class Sesion extends WindowAdapter {
-                VistaRegistro vista;
-                boolean jugando;
-
-                void continuar() {
-                    if (jugando) return;
-                    jugando = true;
-                    EnsambladorUnirse.abrirDesdeRegistro(red, dominio, registro);
-                    vista.dispose();
+            var control = new ControlRegistro(registro);
+            IVistaRegistro prepararSala = new IVistaRegistro() {
+                @Override
+                public void update(IModeloRegistro consulta) {
+                    if (consulta.getEstado() == EstadoRegistro.DISPONIBLE
+                            || consulta.getEstado() == EstadoRegistro.PUBLICADA) {
+                        control.conectarUnirse(EnsambladorUnirse.prepararDesdeRegistro(red, dominio, registro));
+                        registro.detach(this);
+                    }
                 }
-
-                @Override public void windowClosed(WindowEvent e) {
+            };
+            registro.attach(prepararSala);
+            var vista = new VistaRegistro(control);
+            vista.addWindowListener(new WindowAdapter() {
+                @Override
+                public void windowClosed(WindowEvent e) {
                     puente.cerrar();
+                    registro.detach(prepararSala);
                     registro.cerrar();
                     red.getMensajeria().detach(registro);
-                    if (!jugando) new Thread(red::close, "cierre-registro").start();
+                    if (!control.estaContinuando()) {
+                        new Thread(red::close, "cierre-registro").start();
+                    }
                 }
-            }
-            var sesion = new Sesion();
-            sesion.vista = new VistaRegistro(new ControlRegistro(registro, sesion::continuar));
-            sesion.vista.addWindowListener(sesion);
-            registro.attach(sesion.vista);
+            });
+            registro.attach(vista);
             red.getMensajeria().attach(registro);
-            sesion.vista.update(registro);
-            sesion.vista.setVisible(true);
+            control.iniciar(vista);
         } catch (RuntimeException e) {
             red.close();
             throw e;

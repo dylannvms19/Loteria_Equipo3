@@ -29,14 +29,14 @@ public class EnsambladorPartida {
     }
 
     void abrir(IDominio dominio, int idAnfitrion, ComunicacionPartida enlace) {
-        abrir(dominio, idAnfitrion, enlace, null, null);
+        preparar(dominio, idAnfitrion, enlace, null, null).iniciar();
     }
 
     /**
      * Integración CU4 → CU5: abre Jugar usando el gritón que ya creó el CU4.
      * El modelo de Iniciar partida es quien lo inicia; Jugar solo lo recibe ya conectado.
      */
-    void abrir(IDominio dominio, int idAnfitrion, ComunicacionPartida enlace,
+    ControlPartida preparar(IDominio dominio, int idAnfitrion, ComunicacionPartida enlace,
             IGriton gritonCU4, ReceptorCartaDiferido receptorCU4) {
         int id = red.getIdLocal();
         ModeloPartida modelo = gritonCU4 == null
@@ -46,18 +46,7 @@ public class EnsambladorPartida {
         ControlPartida control = new ControlPartida(modelo);
         VistaPartida vista = new VistaPartida(control, modelo.getNombreLocal(), id == idAnfitrion, true, modelo.getAvatarLocal());
 
-        try {
-            modelo.attach(vista);
-            vista.setLocationByPlatform(true);
-            modelo.notificar();
-            enlace.preparar(id, idAnfitrion);
-            vista.setVisible(true);
-        } catch (RuntimeException e) {
-            enlace.cerrar();
-            modelo.detach(vista);
-            vista.dispose();
-            throw e;
-        }
+        control.conectarVista(vista, enlace, id, idAnfitrion);
         vista.addWindowListener(new WindowAdapter() {
             @Override
             public void windowClosed(WindowEvent e) {
@@ -65,6 +54,7 @@ public class EnsambladorPartida {
                 new Thread(red::close, "cierre-red").start();
             }
         });
+        return control;
     }
 
     static ModeloPartida conectarModelo(IDominio dominio, ComunicacionPartida enlace, int id) {

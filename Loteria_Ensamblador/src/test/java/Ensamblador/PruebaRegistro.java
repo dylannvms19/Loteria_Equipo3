@@ -143,7 +143,11 @@ public final class PruebaRegistro {
         var salida = new Salida();
         var modelo = new ModeloRegistro(dominio, salida);
         var demo = new java.util.concurrent.atomic.AtomicInteger();
-        var control = new ControlRegistro(modelo, demo::incrementAndGet);
+        var control = new ControlRegistro(modelo);
+        control.conectarUnirse(new MVC_SolicitarUnirse.ControlUnirse(
+                new MVC_SolicitarUnirse.ModeloUnirse(dominio, new Comunicacion.ComunicacionUnirse(null), new JugadorDTO())) {
+            @Override public void iniciar() { demo.incrementAndGet(); }
+        });
         try {
             SwingUtilities.invokeAndWait(() -> {
                 control.registrar(" ", "A");

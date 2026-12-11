@@ -52,7 +52,7 @@ public class EnsambladorUnirse implements AutoCloseable {
      * Abre la sala de espera de CU2 reutilizando la red TCP, el Directorio y el IDominio de CU1 (Loteria.java).
      * Cuando se completa el cupo de 4 jugadores, inicia automáticamente la partida en los 4 pares.
      */
-    public static void abrirDesdeRegistro(EnsambladorRed red, IDominio dominio, ModeloRegistro registro) {
+    public static ControlUnirse prepararDesdeRegistro(EnsambladorRed red, IDominio dominio, ModeloRegistro registro) {
         int idAnfitrion = registro.getIdAnfitrion();
         boolean esAnfitrion = red.getIdLocal() == idAnfitrion;
         String nombre = registro.getNombreLocal();
@@ -81,20 +81,17 @@ public class EnsambladorUnirse implements AutoCloseable {
 
         ComunicacionSalaEspera votos = new ComunicacionSalaEspera(red.getMensajeria());
         ModeloSalaEspera sala = new ModeloSalaEspera((IDominioSalaEspera) dominio, votos);
-        PanelInicioSala panel = new PanelInicioSala(new ControlSalaEspera(sala));
+        ControlSalaEspera controlInicio = new ControlSalaEspera(sala);
+        PanelInicioSala panel = new PanelInicioSala(controlInicio);
         vista.getContentPane().add(panel, BorderLayout.SOUTH);
         votos.conectarModelo(sala);
         red.getMensajeria().attach(votos);
         sala.attach(panel);
 
-        final boolean[] iniciandoJuego = {false};
+        ctrl.conectarSala(vista, esAnfitrion);
         sala.attach(consulta -> {
             List<JugadorDTO> jugadores = consulta.getJugadores();
-            if (iniciandoJuego[0] || jugadores.size() < 2
-                    || (!esAnfitrion && mod.getEstado() != DTOS.EstadoUnion.APROBADA)) return;
-            if (jugadores.size() < 4 && !jugadores.stream().allMatch(JugadorDTO::isConfirmarInicio)) return;
-
-            iniciandoJuego[0] = true;
+            if (!ctrl.puedePasarASeleccion(jugadores)) return;
             votos.conectarModelo(null);
             red.getMensajeria().detach(votos);
             enlace.cerrar();
@@ -102,14 +99,15 @@ public class EnsambladorUnirse implements AutoCloseable {
             List<IDominio.Participante> participantes = jugadores.stream()
                     .map(j -> new IDominio.Participante(j.getId(), j.getNombre(), Avatar.desdeCodigo(j.getAvatar())))
                     .toList();
-            dominio.prepararJugadores(participantes, idAnfitrion, ajustes);
-            vista.dispose();
-            EnsambladorIniciarPartida.abrirEnPartida(red, dominio, idAnfitrion);
-            red.getMensajeria().enviar();
+            var seleccion = EnsambladorIniciarPartida.prepararEnPartida(red, dominio, idAnfitrion);
+            seleccion.conectarParticipantes(dominio, participantes, idAnfitrion, ajustes);
+            ctrl.conectarSeleccion(seleccion);
         });
+        controlInicio.conectarIngresos(ctrl);
+        sala.attach(ctrl::revisarCupo);
 
         mod.attach(consulta -> {
-            if (!iniciandoJuego[0] && (esAnfitrion || consulta.getEstado() == DTOS.EstadoUnion.APROBADA)) {
+            if (!ctrl.estaAvanzando() && (esAnfitrion || consulta.getEstado() == DTOS.EstadoUnion.APROBADA)) {
                 sala.notificar();
             }
         });
@@ -119,7 +117,7 @@ public class EnsambladorUnirse implements AutoCloseable {
             public void windowClosed(WindowEvent e) {
                 enlace.cerrar();
                 red.getReceptor().detach(msj);
-                if (!iniciandoJuego[0]) {
+                if (!ctrl.estaAvanzando()) {
                     votos.conectarModelo(null);
                     red.getMensajeria().detach(votos);
                     new Thread(red::close, "cierre-unirse").start();
@@ -127,9 +125,7 @@ public class EnsambladorUnirse implements AutoCloseable {
             }
         });
         enlace.preparar();
-        mod.notificar();
-        vista.setLocationRelativeTo(null);
-        vista.setVisible(true);
+        return ctrl;
     }
 
     public EnsambladorUnirse(DireccionPar propia, DireccionPar anfitrion, String nombre, String avatar, boolean esAnfitrion) {

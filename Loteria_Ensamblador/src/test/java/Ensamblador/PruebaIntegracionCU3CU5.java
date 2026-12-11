@@ -46,8 +46,7 @@ public class PruebaIntegracionCU3CU5 {
                 final int p = id;
                 sala[p] = new EnsambladorSalaEspera(red[p]).abrir(enSala, () -> {
                     dom[p].prepararJugadores(ps, 1, ConfiguracionPartida.PREDETERMINADA);
-                    cu4[p] = EnsambladorIniciarPartida.abrirEnPartida(red[p], dom[p], 1);
-                    red[p].getMensajeria().enviar();
+                    cu4[p] = EnsambladorIniciarPartida.prepararEnPartida(red[p], dom[p], 1).iniciar();
                 });
             }
         });

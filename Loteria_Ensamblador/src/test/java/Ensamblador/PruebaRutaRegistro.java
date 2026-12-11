@@ -57,7 +57,7 @@ final class PruebaRutaRegistro {
             }
         };
         var modelo = new ModeloRegistro(IDominio.paraRegistro(host.idPar()), mensajeria);
-        var control = new ControlRegistro(modelo, () -> { throw new AssertionError("Se abrió la demo"); });
+        var control = new ControlRegistro(modelo);
         var ajustes = new ConfiguracionPartida(ConfiguracionPartida.Nivel.DIFICIL, ConfiguracionPartida.Nivel.FACIL, java.util.Set.of(JugadorDTO.Premio.CENTRO));
         var vencio = new CountDownLatch(1);
         try {

@@ -23,8 +23,7 @@ public class PruebaIntegracionCU4CU5 {
     static void terminarCU3(int id, List<IDominio.Participante> ps) {
         // Lo mismo que hace EnsambladorUnirse cuando el CU3 confirma el inicio
         dom[id].prepararJugadores(ps, 1, ConfiguracionPartida.PREDETERMINADA);
-        cu4[id] = EnsambladorIniciarPartida.abrirEnPartida(red[id], dom[id], 1);
-        red[id].getMensajeria().enviar();
+        cu4[id] = EnsambladorIniciarPartida.prepararEnPartida(red[id], dom[id], 1).iniciar();
     }
     static long ventanas(String texto) {
         return Arrays.stream(Frame.getFrames()).filter(f -> f.isDisplayable() && f.getTitle().contains(texto)).count();
