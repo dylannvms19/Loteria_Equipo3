@@ -21,11 +21,11 @@ import javax.swing.SwingConstants;
 /** Vista del jugador invitado para solicitar unirse a la partida (CU2) con estética del storyboard. */
 public class VistaUnirse extends VistaUnirseBase {
 
-    private final JLabel lblEstado = new JLabel("Estado: SIN_SOLICITAR", SwingConstants.CENTER);
+    private final JLabel lblEstado = new JLabel("Estado: Sin solicitar", SwingConstants.CENTER);
     private final JLabel lblAviso = new JLabel("Presiona «Solicitar unirse» para enviar tu solicitud.", SwingConstants.CENTER);
     private final JButton btnSolicitar = crearBoton("Solicitar unirse", VERDE_TEAL);
     private final JButton btnSalir = crearBoton("Salir", new Color(46, 125, 128));
-    private final DefaultListModel<String> listaJugadores = new DefaultListModel<>();
+    private final DefaultListModel<JugadorDTO> listaJugadores = new DefaultListModel<>();
 
     public VistaUnirse(ControlUnirse control, String nombreJugador, String avatar) {
         super(control, "La Lotería · Sala de Espera (Invitado)");
@@ -37,10 +37,11 @@ public class VistaUnirse extends VistaUnirseBase {
     }
 
     private void construirInterfaz(String nombreJugador, String avatar) {
-        setSize(520, 480);
+        setSize(540, 560);
+        setMinimumSize(new Dimension(460, 500));
 
         JPanel tarjeta = crearTarjeta();
-        tarjeta.setPreferredSize(new Dimension(380, 360));
+        tarjeta.setPreferredSize(new Dimension(440, 430));
 
         JPanel perfil = new JPanel();
         perfil.setOpaque(false);
@@ -65,11 +66,10 @@ public class VistaUnirse extends VistaUnirseBase {
         perfil.add(Box.createVerticalStrut(2));
         perfil.add(lblAviso);
 
-        JList<String> jList = new JList<>(listaJugadores);
-        jList.setBackground(PAPEL);
-        JScrollPane scroll = new JScrollPane(jList);
-        scroll.setPreferredSize(new Dimension(320, 95));
-        scroll.setBorder(BorderFactory.createTitledBorder("Jugadores admitidos en la sala"));
+        JList<JugadorDTO> jList = crearListaJugadores(listaJugadores);
+        JScrollPane scroll = crearScrollJugadores(jList, "Jugadores admitidos en la sala");
+        scroll.setPreferredSize(new Dimension(340, 140));
+        scroll.setMinimumSize(new Dimension(300, 110));
 
         btnSolicitar.setAlignmentX(Component.CENTER_ALIGNMENT);
         btnSolicitar.setMaximumSize(new Dimension(220, 38));
@@ -103,7 +103,7 @@ public class VistaUnirse extends VistaUnirseBase {
             return;
         }
         EstadoUnion estado = consulta.getEstado();
-        lblEstado.setText("Estado: " + estado);
+        lblEstado.setText("Estado: " + formatearEstado(estado));
         lblAviso.setText(consulta.getAviso() == null ? "" : consulta.getAviso());
 
         if (estado == EstadoUnion.ESPERANDO) {
@@ -119,8 +119,21 @@ public class VistaUnirse extends VistaUnirseBase {
 
         listaJugadores.clear();
         for (JugadorDTO j : consulta.getJugadores()) {
-            listaJugadores.addElement("#" + j.getId() + " — " + j.getNombre()
-                    + (j.getAvatar() != null ? " [" + j.getAvatar() + "]" : ""));
+            listaJugadores.addElement(j);
         }
+    }
+
+    private static String formatearEstado(EstadoUnion estado) {
+        if (estado == null) {
+            return "Sin solicitar";
+        }
+        return switch (estado) {
+            case SIN_SOLICITAR -> "Sin solicitar";
+            case ESPERANDO -> "Esperando";
+            case APROBADA -> "Aprobada";
+            case RECHAZADA -> "Rechazada";
+            case PARTIDA_LLENA -> "Partida llena";
+            case PARTIDA_INICIADA -> "Partida iniciada";
+        };
     }
 }

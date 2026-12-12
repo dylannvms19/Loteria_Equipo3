@@ -23,7 +23,7 @@ import javax.swing.SwingConstants;
 public class VistaAprobacion extends VistaUnirseBase {
 
     private final JLabel lblAviso = new JLabel("Sala abierta en espera de solicitudes...", SwingConstants.CENTER);
-    private final DefaultListModel<String> listaJugadores = new DefaultListModel<>();
+    private final DefaultListModel<JugadorDTO> listaJugadores = new DefaultListModel<>();
     private final JPanel panelPendientes = new JPanel();
 
     public VistaAprobacion(ControlUnirse control, String nombreAnfitrion, String avatar) {
@@ -36,10 +36,11 @@ public class VistaAprobacion extends VistaUnirseBase {
     }
 
     private void construirInterfaz(String nombreAnfitrion, String avatar) {
-        setSize(680, 500);
+        setSize(740, 560);
+        setMinimumSize(new Dimension(620, 480));
 
         JPanel tarjeta = crearTarjeta();
-        tarjeta.setPreferredSize(new Dimension(580, 380));
+        tarjeta.setPreferredSize(new Dimension(640, 430));
 
         JPanel encabezado = new JPanel();
         encabezado.setOpaque(false);
@@ -60,10 +61,8 @@ public class VistaAprobacion extends VistaUnirseBase {
         encabezado.add(Box.createVerticalStrut(4));
         encabezado.add(lblAviso);
 
-        JList<String> jList = new JList<>(listaJugadores);
-        jList.setBackground(PAPEL);
-        JScrollPane izq = new JScrollPane(jList);
-        izq.setBorder(BorderFactory.createTitledBorder("Jugadores en sala (máx. 4)"));
+        JList<JugadorDTO> jList = crearListaJugadores(listaJugadores);
+        JScrollPane izq = crearScrollJugadores(jList, "Jugadores en sala (máx. 4)");
 
         panelPendientes.setLayout(new BoxLayout(panelPendientes, BoxLayout.Y_AXIS));
         panelPendientes.setBackground(PAPEL);
@@ -105,8 +104,7 @@ public class VistaAprobacion extends VistaUnirseBase {
 
         listaJugadores.clear();
         for (JugadorDTO j : consulta.getJugadores()) {
-            listaJugadores.addElement("#" + j.getId() + " — " + j.getNombre()
-                    + (j.getAvatar() != null ? " [" + j.getAvatar() + "]" : ""));
+            listaJugadores.addElement(j);
         }
 
         panelPendientes.removeAll();
