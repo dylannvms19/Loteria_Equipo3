@@ -30,6 +30,10 @@ public interface IModelo {
     //Obtener el resumen de los jugadores sin el jugador consultante
     List<JugadorDTO> getJugadores();
 
+    record Posicion(int puesto, String nombre, int puntaje) {}
+
+    List<Posicion> getPosiciones();
+
     //Obtener el puntaje del jugador
     int getPuntaje();
 

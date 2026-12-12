@@ -19,6 +19,25 @@ public class PanelJugadores extends JPanel{
         setBorder(BorderFactory.createTitledBorder("Otros jugadores — tableros de solo lectura"));
     }
 
+    public void mostrarPosiciones(List<IModelo.Posicion> posiciones) {
+        Object[][] filas = new Object[posiciones.size()][];
+        for (int i = 0; i < filas.length; i++) {
+            var posicion = posiciones.get(i);
+            filas[i] = new Object[]{posicion.puesto(), posicion.nombre(), posicion.puntaje()};
+        }
+        JTable tabla = new JTable(filas, new String[]{"Posición", "Nombre", "Puntaje"}) {
+            @Override public boolean isCellEditable(int fila, int columna) { return false; }
+        };
+        tabla.getTableHeader().setReorderingAllowed(false);
+        tabla.setPreferredScrollableViewportSize(new Dimension(430, filas.length * tabla.getRowHeight()));
+        removeAll();
+        setLayout(new BorderLayout());
+        setBorder(BorderFactory.createTitledBorder("Tabla de posiciones"));
+        add(new JScrollPane(tabla), BorderLayout.CENTER);
+        revalidate();
+        repaint();
+    }
+
     public void mostrarJugadores(List<JugadorDTO> jugadores) {
         removeAll();
         for (JugadorDTO jugador : jugadores) {

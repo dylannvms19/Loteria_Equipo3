@@ -147,7 +147,11 @@ public class VistaPartida extends JFrame implements IVista {
         panelTablero.mostrarTablero(modelo.getCartasTabla(), modelo.getCasillasMarcadas());
         panelCartaActual.mostrarCarta(modelo.getCartaActual());
         panelBonche.mostrarCartas(modelo.getCartasGritadas());
-        panelJugadores.mostrarJugadores(modelo.getJugadores());
+        if (modelo.isFinalizada()) {
+            panelJugadores.mostrarPosiciones(modelo.getPosiciones());
+        } else {
+            panelJugadores.mostrarJugadores(modelo.getJugadores());
+        }
         panelMarcador.mostrarPuntaje(modelo.getPuntaje());
         panelMarcador.mostrarAviso(modelo.getAviso());
         puedeCerrar = modelo.isFinalizada() || !modelo.isIniciada();

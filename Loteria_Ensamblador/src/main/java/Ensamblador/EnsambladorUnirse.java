@@ -88,7 +88,7 @@ public class EnsambladorUnirse implements AutoCloseable {
         red.getMensajeria().attach(votos);
         sala.attach(panel);
 
-        ctrl.conectarSala(vista, esAnfitrion);
+        ctrl.conectarSala(vista, esAnfitrion, controlInicio);
         sala.attach(consulta -> {
             List<JugadorDTO> jugadores = consulta.getJugadores();
             if (!ctrl.puedePasarASeleccion(jugadores)) return;
@@ -106,11 +106,6 @@ public class EnsambladorUnirse implements AutoCloseable {
         controlInicio.conectarIngresos(ctrl);
         sala.attach(ctrl::revisarCupo);
 
-        mod.attach(consulta -> {
-            if (!ctrl.estaAvanzando() && (esAnfitrion || consulta.getEstado() == DTOS.EstadoUnion.APROBADA)) {
-                sala.notificar();
-            }
-        });
         mod.attach(vista);
         vista.addWindowListener(new WindowAdapter() {
             @Override

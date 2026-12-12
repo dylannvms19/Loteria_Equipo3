@@ -10,6 +10,7 @@ import Dominio.IDominio;
 import DTOS.JugadorDTO.Premio;
 import DTOS.JugadorDTO;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 
 /** Coordina el dominio, las vistas y el enlace de red en el hilo de Swing. */
@@ -201,6 +202,24 @@ public class ModeloPartida implements IModelo, ReceptorCarta {
                     return copia;
                 })
                 .toList();
+    }
+
+    @Override
+    public List<Posicion> getPosiciones() {
+        var jugadores = estado.getJugadores().stream()
+                .sorted(Comparator.comparingInt(JugadorDTO::getPuntaje).reversed()
+                        .thenComparingInt(JugadorDTO::getId))
+                .toList();
+        List<Posicion> posiciones = new ArrayList<>();
+        int puesto = 1;
+        for (int i = 0; i < jugadores.size(); i++) {
+            JugadorDTO jugador = jugadores.get(i);
+            if (i > 0 && jugador.getPuntaje() != jugadores.get(i - 1).getPuntaje()) {
+                puesto = i + 1;
+            }
+            posiciones.add(new Posicion(puesto, jugador.getNombre(), jugador.getPuntaje()));
+        }
+        return List.copyOf(posiciones);
     }
 
     @Override

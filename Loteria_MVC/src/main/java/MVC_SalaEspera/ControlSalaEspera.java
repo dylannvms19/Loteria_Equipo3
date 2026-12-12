@@ -29,6 +29,10 @@ public final class ControlSalaEspera {
         modelo.solicitarInicio();
     }
 
+    public void actualizarSala() {
+        modelo.notificar();
+    }
+
     public void responderInicio(boolean respuesta) {
         modelo.responderInicio(respuesta);
     }

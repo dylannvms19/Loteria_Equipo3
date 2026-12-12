@@ -3,6 +3,7 @@ package MVC_SolicitarUnirse;
 import DTOS.EstadoUnion;
 import DTOS.JugadorDTO;
 import MVC_IniciarPartida.ControlIniciarPartida;
+import MVC_SalaEspera.ControlSalaEspera;
 import MVC_SalaEspera.IModelo;
 import java.util.List;
 
@@ -32,9 +33,19 @@ public class ControlUnirse {
                 && (jugadores.size() == 4 || jugadores.stream().allMatch(JugadorDTO::isConfirmarInicio));
     }
 
-    public void conectarSala(VistaUnirseBase vista, boolean anfitrion) {
+    private ControlSalaEspera controlSala;
+
+    public void conectarSala(VistaUnirseBase vista, boolean anfitrion, ControlSalaEspera controlSala) {
         this.vista = vista;
         this.anfitrion = anfitrion;
+        this.controlSala = controlSala;
+        modelo.attach(this::actualizarAdmision);
+    }
+
+    private void actualizarAdmision(IModeloUnirse consulta) {
+        if (!avanzando && (anfitrion || consulta.getEstado() == EstadoUnion.APROBADA)) {
+            controlSala.actualizarSala();
+        }
     }
 
     public void iniciar() {
